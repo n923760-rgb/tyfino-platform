@@ -516,7 +516,6 @@ private fun PlayerSurface(
                     ) {
                         val duration = current.duration.takeIf { it != C.TIME_UNSET && it > 0L }
                         current.seekTo(MovieResumePresentation.resumePosition(position, duration))
-                        previousLiveChannelController.recordSuccessfullyStarted(selection)
                         current.playWhenReady = autoPlay
                     } else {
                         playbackFailed = true
@@ -525,12 +524,19 @@ private fun PlayerSurface(
                 onPause = { current ->
                     if (!releasing && !exitRequested) persistImmediately(snapshot(current))
                 },
-                onPlaying = {
-                    if (!recordedStart && episodeSelection != null && episodeHistoryRepository != null) {
-                        recordedStart = true
+                onPlaying = playing@{ current ->
+                    if (recordedStart || player !== current || releasing || exitRequested) return@playing
+                    if (selection.section == CatalogSection.Live) {
+                        val account = accountStore.load()
+                        if (account?.accountId != selection.accountId ||
+                            account.generation != selection.accountGeneration
+                        ) return@playing
+                        previousLiveChannelController.recordSuccessfullyStarted(selection)
+                    }
+                    recordedStart = true
+                    if (episodeSelection != null && episodeHistoryRepository != null) {
                         scope.launch { episodeHistoryRepository.recordStarted(episodeSelection) }
-                    } else if (!recordedStart && catalogHistoryRepository != null && selection.section != CatalogSection.Series) {
-                        recordedStart = true
+                    } else if (catalogHistoryRepository != null && selection.section != CatalogSection.Series) {
                         scope.launch { catalogHistoryRepository.recordStarted(selection) }
                     }
                 },
@@ -945,7 +951,7 @@ private fun createPlayer(
     autoPlay: Boolean,
     onReady: (ExoPlayer, Long, Boolean) -> Unit,
     onPause: (ExoPlayer) -> Unit,
-    onPlaying: () -> Unit,
+    onPlaying: (ExoPlayer) -> Unit,
     onFailure: (ExoPlayer, PlaybackException) -> Unit,
     onTracksChanged: (ExoPlayer, Tracks) -> Unit,
 ): ExoPlayer {
@@ -971,7 +977,7 @@ private fun createPlayer(
                     }
 
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying && readyDispatched) onPlaying()
+                        if (isPlaying && readyDispatched) onPlaying(this@apply)
                     }
 
                     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {

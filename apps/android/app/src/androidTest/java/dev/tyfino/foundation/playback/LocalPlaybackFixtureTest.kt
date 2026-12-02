@@ -281,7 +281,11 @@ internal class PlaybackFixtureServer(
             respondSlowPlaylist(client, method)
             return
         }
-        val fixture = fixtures[path]
+        val fixture = fixtures[when (path) {
+            "/live/fixture/fixture/43.m3u8" -> "/live/index.m3u8"
+            "/live/fixture/fixture/segment000.ts" -> "/live/segment000.ts"
+            else -> path
+        }]
         if (fixture == null) {
             respond(client, 404, "Not Found", "text/plain", ByteArray(0), null, method)
             return

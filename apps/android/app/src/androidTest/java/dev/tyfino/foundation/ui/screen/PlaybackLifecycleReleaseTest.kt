@@ -1,8 +1,21 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package dev.tyfino.foundation.ui.screen
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.Player
+import androidx.media3.ui.PlayerView
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.tyfino.foundation.playback.MovieResumeRecord
@@ -16,6 +29,7 @@ import dev.tyfino.foundation.xtream.ProviderEndpoint
 import dev.tyfino.foundation.xtream.SavedXtreamAccount
 import dev.tyfino.foundation.xtream.XtreamAccountStore
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -88,6 +102,77 @@ class PlaybackLifecycleReleaseTest {
         }
     }
 
+    @Test
+    fun pausedLivePlayerDoesNotReplacePreviousChannelUntilPlaying() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        PlaybackFixtureServer(instrumentation.context.assets).use { server ->
+            server.start()
+            val account = SavedXtreamAccount(
+                accountId = "fixture-account",
+                generation = 1L,
+                endpoint = ProviderEndpoint(baseUrl = server.baseUrl(), isCleartext = true),
+                username = "fixture",
+                password = "fixture",
+                cleartextConsent = true,
+            )
+            val accountStore = FixedAccountStore(account)
+            val resumeRepository = MovieResumeRepository(accountStore, EmptyResumeStore)
+            val selection = PlaybackSelection(
+                accountId = account.accountId,
+                accountGeneration = account.generation,
+                section = CatalogSection.Live,
+                providerItemId = "43",
+                containerExtension = "m3u8",
+            )
+            val channels = PreviousLiveChannelController()
+            channels.recordSuccessfullyStarted(selection.copy(providerItemId = "41"))
+            channels.recordSuccessfullyStarted(selection.copy(providerItemId = "42"))
+            val previousPair = channels.state.value
+            val owner = object : LifecycleOwner {
+                val registry = LifecycleRegistry(this)
+                override val lifecycle: Lifecycle get() = registry
+            }
+            compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+            compose.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    MaterialTheme {
+                        PlaybackScreen(selection, accountStore, resumeRepository, channels, {}, {})
+                    }
+                }
+            }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("playback-screen").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.runOnIdle {
+                // Stop before the first player's asynchronous READY notification can run.
+                owner.registry.currentState = Lifecycle.State.STARTED
+                owner.registry.currentState = Lifecycle.State.CREATED
+                owner.registry.currentState = Lifecycle.State.STARTED
+            }
+            lateinit var player: Player
+            onView(isAssignableFrom(PlayerView::class.java)).check { view, error ->
+                if (error != null) throw error
+                player = checkNotNull((view as PlayerView).player)
+            }
+            compose.waitUntil(15_000) {
+                var ready = false
+                instrumentation.runOnMainSync { ready = player.playbackState == Player.STATE_READY }
+                ready
+            }
+            compose.runOnIdle {
+                assertFalse(player.playWhenReady)
+                assertFalse(player.isPlaying)
+                assertEquals(previousPair, channels.state.value)
+                player.play()
+            }
+            compose.waitUntil(10_000) {
+                channels.state.value.currentProviderItemId == selection.providerItemId
+            }
+            assertEquals("42", channels.beginPrevious(selection)?.targetProviderItemId)
+            compose.onNodeWithTag("playback-previous-live").assertExists()
+            compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+        }
+    }
 }
 
 private class FixedAccountStore(
