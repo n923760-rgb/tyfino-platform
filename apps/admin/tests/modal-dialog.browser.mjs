@@ -52,7 +52,7 @@ async function closed(page, opener) {
   await focused(opener);
 }
 
-async function pageFor(viewport) {
+async function pageFor(viewport, records = [record]) {
   const context = await browser.newContext({ viewport, serviceWorkers: "block" });
   const page = await context.newPage();
   page.on("pageerror", () => problems.push("Unexpected browser exception"));
@@ -70,7 +70,7 @@ async function pageFor(viewport) {
     if (path === "/v1/admin/me" && method === "GET") {
       data = { admin: { id: "fixture-owner", email: "owner@example.invalid", role: "owner" } };
     } else if (path === "/v1/admin/activation-codes" && method === "GET") {
-      data = { activationCodes: [record], summary: { totalCodes: 1, availableCodes: 0, activeLicenses: 1, boundDevices: 1 } };
+      data = { activationCodes: records, summary: { totalCodes: records.length, availableCodes: 0, activeLicenses: 1, boundDevices: 1 } };
     } else if (path === "/v1/admin/activation-codes" && method === "POST") {
       data = { id: "fixture-created", code: "TEST-ONLY-NOT-AN-ACTIVATION-CODE" };
     } else if (path === "/v1/admin/app-settings" && method === "GET") {
@@ -231,8 +231,31 @@ try {
   await closed(compact.page, compactOpener);
   console.log("PASS: compact RTL dialog fits and scrolls to form controls and cancellation");
   await compact.context.close();
+
+  const expired = {
+    ...record, id: "fixture-expired", customerName: "عميل بترخيص منتهي", licenseKind: "one_year",
+    grantExpiresAt: "2025-01-01T00:00:00.000Z", effectiveStatus: "expired"
+  };
+  const statusFixture = await pageFor({ width: 1280, height: 900 }, [record, expired]);
+  const statusPage = statusFixture.page;
+  const statusFilter = statusPage.getByRole("combobox", { name: "تصفية حسب الحالة" });
+  const activeRow = statusPage.getByRole("row").filter({ hasText: record.customerName });
+  const expiredRow = statusPage.getByRole("row").filter({ hasText: expired.customerName });
+  await expiredRow.getByText("منتهي", { exact: true }).waitFor();
+  assert.ok(await expiredRow.getByRole("button", { name: "تغيير الجهاز" }).isDisabled());
+  assert.ok(await activeRow.getByRole("button", { name: "تغيير الجهاز" }).isEnabled());
+  await statusFilter.selectOption("expired");
+  await activeRow.waitFor({ state: "detached" });
+  await expiredRow.waitFor();
+  await statusFilter.selectOption("active");
+  await expiredRow.waitFor({ state: "detached" });
+  await activeRow.waitFor();
+  assert.deepEqual(mutations, ["/v1/admin/activation-codes"]);
+  await statusFixture.context.close();
+  console.log("PASS: expired licenses have a separate Arabic filter and cannot reset a device");
+
   assert.deepEqual(problems, [], "Browser fixture encountered an unexpected error or request");
-  console.log("PASS: 9 browser dialog/menu scenarios; no external API/provider requests");
+  console.log("PASS: 10 browser scenarios; no external API/provider requests");
 } finally {
   try { await browser?.close(); } finally { server.kill("SIGTERM"); }
 }

@@ -112,6 +112,7 @@ input:focus, select:focus, textarea:focus { border-color:#2563eb; box-shadow:0 0
 .status, .device-pill { display:inline-flex; padding:5px 9px; border-radius:999px; font-size:12px; font-weight:900; }
 .status-active { color:#15803d; background:#dcfce7; }
 .status-unused { color:#1d4ed8; background:#dbeafe; }
+.status-expired { color:#854d0e; background:#fef3c7; }
 .status-revoked { color:#b91c1c; background:#fee2e2; }
 .device-pill.bound { color:#6d28d9; background:#f3e8ff; }
 .device-pill.free { color:#475569; background:#e2e8f0; }
