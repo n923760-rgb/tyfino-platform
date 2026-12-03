@@ -289,6 +289,12 @@ Existing deferred scope such as M3U, Stalker/MAC Portal, downloads, cloud sync, 
 
 ## 12. Exact Immediate Next Round
 
+### 2026-12-02 playback readiness and previous-channel state
+
+Verified official `main@091f8129967a6f61f512e7a28fd6b8856fd72a15` (tree `f31354302ffdb02a68f10ee94cc3128343de239c`) has [Validate 44578092681](https://github.com/n923760-rgb/tyfino-platform/actions/runs/44578092681) PASS 7/7. The TV preflight from #235 is on main. The older documentation-only [PR #232](https://github.com/n923760-rgb/tyfino-platform/pull/232) remains draft and [physical TV issue #234](https://github.com/n923760-rgb/tyfino-platform/issues/234) remains open without a physical pass. The configured baseline owner APK artifact has expired.
+
+First stability task: update previous-channel history when the current account's Live player starts playing. A prepared player returning from the background can remain paused at `STATE_READY`; readiness alone previously replaced the last successful Live pair. A managed-device regression keeps the pair unchanged while paused and verifies the previous action after explicit play. [Work order and evidence](REPORTS/PREVIOUS_LIVE_ACTUAL_START_2026-12-02.md). Next stability task: separate bounded playback failure categories and measurements from UI strings, then qualify any recovery-policy changes against the existing synthetic fixtures. Commercial release continues to require physical qualification, signing continuity, and verified operations.
+
 ### 2026-11-18 offline TV owner-bundle preflight
 
 Official `main@d240642b4943ba9bb0f63205cffecbca94d0b29f` has first-attempt [Validate 44262185211](https://github.com/n923760-rgb/tyfino-platform/actions/runs/44262185211) PASS 7/7; managed phone and tablet each 172 native tests without failure/skip and configured owner APK API33 clean install/launch PASS. Physical Android TV acceptance remains NOT RUN under [issue #234](https://github.com/n923760-rgb/tyfino-platform/issues/234). A bounded offline owner-bundle verifier checks exact externally supplied SHA and CI APK hash before generating a local-only manual test ledger; it cannot independently verify signing or execute TV/media scenarios. Existing CI adds synthetic adversarial regression coverage only. [Task report](REPORTS/TV_BUNDLE_PREFLIGHT_2026-11-18.md); exact branch-head evidence belongs to the task PR. Release-preparation draft #232 remains separate. No production signing, customer release, deployment or physical TV claims.
