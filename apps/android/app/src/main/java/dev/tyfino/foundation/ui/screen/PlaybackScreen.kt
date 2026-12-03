@@ -335,7 +335,7 @@ private fun PlayerSurface(
     val scope = rememberCoroutineScope()
     var retryAttempt by remember { mutableIntStateOf(0) }
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
-    var playbackFailed by remember { mutableStateOf(false) }
+    var playbackFailureMessage by remember { mutableStateOf<Int?>(null) }
     var audioTracks by remember { mutableStateOf(emptyList<EmbeddedTrackOption>()) }
     var subtitleTracks by remember { mutableStateOf(emptyList<EmbeddedTrackOption>()) }
     var audioAutomatic by remember { mutableStateOf(true) }
@@ -499,7 +499,7 @@ private fun PlayerSurface(
         fun startPlayer() {
             if (player != null) return
             releasing = false
-            playbackFailed = false
+            playbackFailureMessage = null
             recoverableLiveError = false
             player = createPlayer(
                 context = context,
@@ -519,7 +519,7 @@ private fun PlayerSurface(
                         previousLiveChannelController.recordSuccessfullyStarted(selection)
                         current.playWhenReady = autoPlay
                     } else {
-                        playbackFailed = true
+                        playbackFailureMessage = R.string.playback_error_account
                     }
                 },
                 onPause = { current ->
@@ -540,7 +540,7 @@ private fun PlayerSurface(
                     } else null
                     if (retryDelay == null) {
                         recoverableLiveError = false
-                        playbackFailed = true
+                        playbackFailureMessage = terminalPlaybackErrorMessage(error.errorCode)
                     } else {
                         recoverableLiveError = true
                         liveRetryAttempts++
@@ -555,7 +555,7 @@ private fun PlayerSurface(
                                 account.generation != selection.accountGeneration
                             ) {
                                 recoverableLiveError = false
-                                playbackFailed = true
+                                playbackFailureMessage = R.string.playback_error_account
                                 return@launch
                             }
                             recoverableLiveError = false
@@ -586,7 +586,7 @@ private fun PlayerSurface(
                     ) {
                         retryJob?.cancel()
                         recoverableLiveError = false
-                        playbackFailed = true
+                        playbackFailureMessage = R.string.playback_error_account
                         return@launch
                     }
                     retryJob?.cancel()
@@ -704,7 +704,7 @@ private fun PlayerSurface(
                 )
             }
         }
-        if (player != null && !playbackFailed) {
+        if (player != null && playbackFailureMessage == null) {
             FlowRow(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
@@ -752,12 +752,12 @@ private fun PlayerSurface(
                 PlaybackAspectAction(aspectMode) { activeMenu = TrackMenu.Picture }
             }
         }
-        if (player == null && !playbackFailed) {
+        if (player == null && playbackFailureMessage == null) {
             CircularProgressIndicator(Modifier.align(Alignment.Center))
         }
-        if (playbackFailed) {
+        playbackFailureMessage?.let { message ->
             PlaybackFailure(
-                message = R.string.playback_error_failed,
+                message = message,
                 onRetry = { retryAttempt++ },
                 onBack = ::requestExit,
                 modifier = Modifier.align(Alignment.Center),
