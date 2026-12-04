@@ -14,6 +14,7 @@ class PlaybackErrorMessageTest {
             PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS to R.string.playback_error_provider,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED to R.string.playback_error_format,
             PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED to R.string.playback_error_format,
+            PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED to R.string.playback_error_decoder_busy,
             PlaybackException.ERROR_CODE_DECODER_INIT_FAILED to R.string.playback_error_decoder,
             PlaybackException.ERROR_CODE_DECODING_FAILED to R.string.playback_error_decoder,
             PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES to R.string.playback_error_decoder,

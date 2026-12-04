@@ -171,6 +171,7 @@
     <string name="playback_error_provider">The stream server returned an error. Try another channel or check with your IPTV provider.</string>
     <string name="playback_error_format">This stream uses a format that this player cannot open.</string>
     <string name="playback_error_decoder">This device could not decode the stream. Try a different stream or quality from your provider.</string>
+    <string name="playback_error_decoder_busy">The decoder is temporarily unavailable. Stop other media playback and try again.</string>
     <string name="playback_audio">Audio</string>
     <string name="playback_previous_live">Previous channel</string>
     <string name="playback_subtitles">Subtitles</string>

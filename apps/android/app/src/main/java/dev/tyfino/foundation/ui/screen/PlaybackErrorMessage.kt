@@ -13,6 +13,7 @@ internal fun terminalPlaybackErrorMessage(errorCode: Int): Int = when (errorCode
     PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
     PlaybackException.ERROR_CODE_PARSING_MANIFEST_UNSUPPORTED,
     -> R.string.playback_error_format
+    PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED -> R.string.playback_error_decoder_busy
     PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
     PlaybackException.ERROR_CODE_DECODING_FAILED,
     PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
