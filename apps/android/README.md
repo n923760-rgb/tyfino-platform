@@ -159,6 +159,8 @@ Settings reads optional playlist subscription metadata directly from the active 
 
 Provider status and expiry use separate full-width tonal facts with growing text; Active uses the primary theme pair, while provider-reported Expired/Disabled uses the error pair and an explicit text label. Color is not the only indication. The displayed date and integer connection counts use the active string-resource locale, with no grouping on counts. Missing expiry remains Not provided; no countdown or device-clock entitlement is inferred. Presentation adds no focus stops, fixed height, polling or state ownership. Compact Arabic/font1.6 and replacement-state regressions are recorded in [playlist presentation report](../../ENGINEERING/REPORTS/PLAYLIST_SUMMARY_PRESENTATION_2026-10-03.md).
 
+Thirty seconds of continuous Live playback restore the retry budget for the next interruption.
+
 The foreground player uses a shorter 15–30 second, 16 MiB target buffer for Live streams or low-RAM devices and a 30–60 second buffer for Movie and Series playback on other devices. These are tuning defaults; real provider streams and lower-memory devices still need physical playback qualification.
 
 Only Live playback retries a lost connection, timeout, or expired live window: up to three attempts after 1, 2, and 4 seconds, then the existing manual Retry/Back error state. When the default network returns during a pending delay, playback resumes that attempt immediately without adding an attempt. Each attempt rechecks the active account, foreground lifecycle, player identity, and destination exit state; leaving the player cancels pending retry work and unregisters the network callback. Access, format, and decoder failures do not automatically retry.
