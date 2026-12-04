@@ -764,7 +764,10 @@ private fun PlayerSurface(
         playbackFailureMessage?.let { message ->
             PlaybackFailure(
                 message = message,
-                onRetry = { retryAttempt++ },
+                onRetry = {
+                    returnedFromBackground = false
+                    retryAttempt++
+                },
                 onBack = ::requestExit,
                 modifier = Modifier.align(Alignment.Center),
             )

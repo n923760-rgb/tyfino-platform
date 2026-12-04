@@ -217,6 +217,7 @@ internal class PlaybackFixtureServer(
     )
     private val socket = ServerSocket(0, 8, InetAddress.getByName("127.0.0.1"))
     private val running = AtomicBoolean(false)
+    private val livePlaylistAvailable = AtomicBoolean(true)
     private val activeSlowStreams = AtomicInteger(0)
     private val clients = mutableSetOf<Socket>()
     private var acceptThread: Thread? = null
@@ -245,6 +246,8 @@ internal class PlaybackFixtureServer(
     fun url(path: String): String = "${baseUrl()}$path"
 
     fun activeSlowStreamCount(): Int = activeSlowStreams.get()
+
+    fun setLivePlaylistAvailable(available: Boolean) = livePlaylistAvailable.set(available)
 
     override fun close() {
         if (!running.compareAndSet(true, false)) return
@@ -283,7 +286,7 @@ internal class PlaybackFixtureServer(
             return
         }
         val fixture = fixtures[when (path) {
-            "/live/fixture/fixture/43.m3u8" -> "/live/index.m3u8"
+            "/live/fixture/fixture/43.m3u8" -> if (livePlaylistAvailable.get()) "/live/index.m3u8" else path
             "/live/fixture/fixture/segment000.ts" -> "/live/segment000.ts"
             else -> path
         }]

@@ -7,7 +7,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -18,6 +21,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.tyfino.foundation.R
 import dev.tyfino.foundation.playback.MovieResumeRecord
 import dev.tyfino.foundation.playback.MovieResumeRepository
 import dev.tyfino.foundation.playback.MovieResumeStore
@@ -171,6 +175,61 @@ class PlaybackLifecycleReleaseTest {
             assertEquals("42", channels.beginPrevious(selection)?.targetProviderItemId)
             compose.onNodeWithTag("playback-previous-live").assertExists()
             compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+        }
+    }
+
+    @Test
+    fun manualRetryAfterBackgroundStartsPlaybackWhenTheStreamReturns() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val retryLabel = instrumentation.targetContext.getString(R.string.playback_retry)
+        PlaybackFixtureServer(instrumentation.context.assets).use { server ->
+            server.setLivePlaylistAvailable(false)
+            server.start()
+            val account = SavedXtreamAccount(
+                accountId = "fixture-account",
+                generation = 1L,
+                endpoint = ProviderEndpoint(baseUrl = server.baseUrl(), isCleartext = true),
+                username = "fixture",
+                password = "fixture",
+                cleartextConsent = true,
+            )
+            val accountStore = FixedAccountStore(account)
+            val resumeRepository = MovieResumeRepository(accountStore, EmptyResumeStore)
+            val selection = PlaybackSelection(account.accountId, account.generation, CatalogSection.Live, "43", "m3u8")
+            val channels = PreviousLiveChannelController()
+            val owner = object : LifecycleOwner {
+                val registry = LifecycleRegistry(this)
+                override val lifecycle: Lifecycle get() = registry
+            }
+            compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+            compose.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    MaterialTheme {
+                        PlaybackScreen(selection, accountStore, resumeRepository, channels, {}, {})
+                    }
+                }
+            }
+            try {
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithTag("playback-screen").fetchSemanticsNodes().isNotEmpty()
+                }
+                compose.runOnIdle {
+                    owner.registry.currentState = Lifecycle.State.STARTED
+                    owner.registry.currentState = Lifecycle.State.CREATED
+                    owner.registry.currentState = Lifecycle.State.STARTED
+                }
+                compose.waitUntil(20_000) {
+                    compose.onAllNodesWithText(retryLabel).fetchSemanticsNodes().isNotEmpty()
+                }
+                assertEquals(null, channels.state.value.currentProviderItemId)
+                server.setLivePlaylistAvailable(true)
+                compose.onNodeWithText(retryLabel).performClick()
+                compose.waitUntil(15_000) {
+                    channels.state.value.currentProviderItemId == selection.providerItemId
+                }
+            } finally {
+                compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+            }
         }
     }
 }
