@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import dev.tyfino.foundation.usesLowMemoryArtwork
 import dev.tyfino.foundation.R
 import dev.tyfino.foundation.playback.ContinueWatchingItem
 import dev.tyfino.foundation.playback.CatalogHistoryListResult
@@ -931,7 +932,11 @@ internal fun CatalogTile(
         if (words.size >= 2) words.take(2).joinToString("") { it.take(1) } else label.trim().take(2).ifEmpty { "•" }
     }
     val artworkRequest = remember(context, artworkUrl) {
-        artworkUrl?.let { ImageRequest.Builder(context).data(it).crossfade(true).build() }
+        artworkUrl?.let {
+            ImageRequest.Builder(context).data(it)
+                .crossfade(!context.usesLowMemoryArtwork)
+                .build()
+        }
     }
     val tintIndex = (label.hashCode().ushr(1) % 3)
     val tint = when (tintIndex) {
