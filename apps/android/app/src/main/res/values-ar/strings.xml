@@ -166,6 +166,11 @@
     <string name="playback_error_metadata">لا يحتوي هذا العنصر على بيانات تشغيل آمنة وصالحة.</string>
     <string name="playback_error_cleartext">لم تتم الموافقة على التشغيل عبر HTTP لهذا الحساب.</string>
     <string name="playback_error_failed">توقف التشغيل. تحقق من الاتصال أو جرّب بثًا متوافقًا آخر.</string>
+    <string name="playback_error_network">تعذّر الاتصال بالبث. تحقّق من اتصال الشبكة وحاول مرة أخرى.</string>
+    <string name="playback_error_timeout">استغرق البث وقتًا طويلًا للاستجابة. حاول مرة أخرى.</string>
+    <string name="playback_error_provider">أعاد خادم البث خطأً. جرّب قناة أخرى أو راجع مزوّد IPTV.</string>
+    <string name="playback_error_format">يستخدم هذا البث صيغة لا يستطيع المشغّل فتحها.</string>
+    <string name="playback_error_decoder">تعذّر على هذا الجهاز فك ترميز البث. جرّب بثًا أو جودة أخرى من المزوّد.</string>
     <string name="playback_audio">الصوت</string>
     <string name="playback_previous_live">القناة السابقة</string>
     <string name="playback_subtitles">الترجمة</string>

@@ -174,9 +174,10 @@ class LocalPlaybackFixtureTest {
             "Missing local media unexpectedly reached Player.STATE_READY.",
             state.get() != Player.STATE_READY,
         )
-        assertTrue(
-            "Missing local media did not report a PlaybackException.",
-            failure.get() != null,
+        assertEquals(
+            "A fixture HTTP error must retain the HTTP status error category in Media3.",
+            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+            failure.get()?.errorCode,
         )
         onMain { player.removeListener(listener) }
     }
@@ -281,7 +282,11 @@ internal class PlaybackFixtureServer(
             respondSlowPlaylist(client, method)
             return
         }
-        val fixture = fixtures[path]
+        val fixture = fixtures[when (path) {
+            "/live/fixture/fixture/43.m3u8" -> "/live/index.m3u8"
+            "/live/fixture/fixture/segment000.ts" -> "/live/segment000.ts"
+            else -> path
+        }]
         if (fixture == null) {
             respond(client, 404, "Not Found", "text/plain", ByteArray(0), null, method)
             return

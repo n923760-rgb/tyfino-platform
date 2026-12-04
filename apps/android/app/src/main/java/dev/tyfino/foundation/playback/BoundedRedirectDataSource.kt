@@ -4,8 +4,10 @@ package dev.tyfino.foundation.playback
 
 import android.net.Uri
 import androidx.media3.common.C
+import androidx.media3.common.PlaybackException
 import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSourceException
 import androidx.media3.datasource.DataSpec
 import dev.tyfino.foundation.xtream.ProviderUserAgentPreset
 import java.io.EOFException
@@ -39,14 +41,24 @@ internal class BoundedRedirectDataSource(
         connection = opened.connection
         openedUri = Uri.parse(opened.uri.toASCIIString())
 
-        val responseCode = opened.connection.responseCode
-        val bytesToSkip = if (responseCode == HttpURLConnection.HTTP_OK) {
+        val bytesToSkip = if (opened.responseCode == HttpURLConnection.HTTP_OK) {
             dataSpec.position
         } else {
             0L
         }
-        stream = opened.connection.inputStream
-        if (bytesToSkip > 0) skipFully(stream!!, bytesToSkip)
+        try {
+            val input = opened.connection.inputStream
+            stream = input
+            if (bytesToSkip > 0) skipFully(input, bytesToSkip)
+        } catch (error: IOException) {
+            // No transfer started, but the HTTP connection is already owned by this source.
+            try {
+                close()
+            } catch (_: IOException) {
+                // Retain the original failure as the playback verdict.
+            }
+            throw playbackTransportFailure(error)
+        }
 
         bytesRemaining = when {
             dataSpec.length != C.LENGTH_UNSET.toLong() -> dataSpec.length
@@ -66,7 +78,11 @@ internal class BoundedRedirectDataSource(
         } else {
             minOf(length.toLong(), bytesRemaining).toInt()
         }
-        val read = stream?.read(buffer, offset, requested) ?: C.RESULT_END_OF_INPUT
+        val read = try {
+            stream?.read(buffer, offset, requested) ?: C.RESULT_END_OF_INPUT
+        } catch (error: IOException) {
+            throw playbackTransportFailure(error)
+        }
         if (read == C.RESULT_END_OF_INPUT) return C.RESULT_END_OF_INPUT
         if (bytesRemaining != C.LENGTH_UNSET.toLong()) bytesRemaining -= read
         bytesTransferred(read)
@@ -113,15 +129,23 @@ internal class BoundedRedirectDataSource(
                 setRequestProperty("User-Agent", userAgent)
                 setRequestProperty("Accept-Encoding", "identity")
                 rangeHeader(dataSpec)?.let { setRequestProperty("Range", it) }
-                connect()
             }
-            val responseCode = candidate.responseCode
+            val responseCode = try {
+                candidate.connect()
+                candidate.responseCode
+            } catch (error: IOException) {
+                candidate.disconnect()
+                throw playbackTransportFailure(error)
+            }
             if (responseCode !in REDIRECT_CODES) {
                 if (responseCode !in 200..299) {
                     candidate.disconnect()
-                    throw IOException("Playback provider returned HTTP $responseCode")
+                    throw DataSourceException(
+                        "Playback provider returned HTTP $responseCode",
+                        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+                    )
                 }
-                return OpenedConnection(candidate, current)
+                return OpenedConnection(candidate, current, responseCode)
             }
 
             val location = candidate.getHeaderField("Location")
@@ -195,6 +219,7 @@ internal class BoundedRedirectDataSource(
     private data class OpenedConnection(
         val connection: HttpURLConnection,
         val uri: URI,
+        val responseCode: Int,
     )
 
     private companion object {
