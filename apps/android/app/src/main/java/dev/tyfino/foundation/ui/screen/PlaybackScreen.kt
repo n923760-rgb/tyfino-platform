@@ -8,6 +8,7 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -574,14 +575,26 @@ private fun PlayerSurface(
             )
         }
 
-        // A restored default network advances a pending bounded retry; it never creates
-        // an extra retry after the three attempts have been exhausted.
+        // A validated default network can advance an already scheduled retry.
         val connectivity = if (selection.section == CatalogSection.Live) {
             context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         } else null
         val networkCallback = if (connectivity != null) object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
+            private var validatedNetwork: Network? = null
+
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                val validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                 scope.launch {
+                    if (!validated) {
+                        if (validatedNetwork == network) validatedNetwork = null
+                        return@launch
+                    }
+                    if (validatedNetwork == network || connectivity.activeNetwork != network ||
+                        connectivity.getNetworkCapabilities(network)
+                            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) != true
+                    ) return@launch
+                    validatedNetwork = network
+
                     val current = player ?: return@launch
                     if (!recoverableLiveError || retryJob?.isActive != true || releasing || exitRequested ||
                         !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
@@ -600,6 +613,12 @@ private fun PlayerSurface(
                     recoverableLiveError = false
                     current.seekToDefaultPosition()
                     current.prepare()
+                }
+            }
+
+            override fun onLost(network: Network) {
+                scope.launch {
+                    if (validatedNetwork == network) validatedNetwork = null
                 }
             }
         } else null
