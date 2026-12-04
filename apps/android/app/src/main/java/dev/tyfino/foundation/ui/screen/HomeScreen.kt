@@ -90,6 +90,7 @@ import dev.tyfino.foundation.xtream.CatalogRepository
 import dev.tyfino.foundation.xtream.CatalogSection
 import dev.tyfino.foundation.xtream.XtreamAccountStore
 import dev.tyfino.foundation.ui.components.FocusVisibleButton
+import dev.tyfino.foundation.ui.components.contentFocusBorder
 import dev.tyfino.foundation.ui.components.FocusIconButton
 import dev.tyfino.foundation.ui.components.rememberInitialFocusRequester
 import kotlinx.coroutines.Dispatchers
@@ -598,8 +599,7 @@ private fun HomeBrowseCard(section: CatalogSection, onClick: () -> Unit, modifie
             .testTag("home-browse-${section.name.lowercase()}"),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(if (focused) 3.dp else 1.dp,
-            if (focused) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant),
+        border = contentFocusBorder(focused),
     ) {
         if (stacked) Column(
             Modifier.background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.08f),
