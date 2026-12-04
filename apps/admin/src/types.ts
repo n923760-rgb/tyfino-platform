@@ -7,11 +7,15 @@ export type ActivationSummary = {
   boundDevices: number;
 };
 
+type ActivationRecordStatus = "unused" | "active" | "revoked";
+export type ActivationStatus = ActivationRecordStatus | "expired";
+
 export type Activation = {
   id: string;
   codeSuffix: string;
   licenseKind: "one_year" | "lifetime";
-  status: "unused" | "active" | "revoked";
+  status: ActivationRecordStatus;
+  effectiveStatus?: ActivationStatus;
   preActivationExpiresAt: string | null;
   activatedAt: string | null;
   grantStartsAt: string | null;

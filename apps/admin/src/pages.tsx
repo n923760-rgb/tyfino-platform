@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { api, ApiError, errorMessage } from "./api";
 import { Button, EmptyState, Field, formatDate, licenseName, Loading, Modal, PageHeader, Status } from "./components";
-import type { Activation, Admin, AuditLog } from "./types";
+import type { Activation, ActivationStatus, Admin, AuditLog } from "./types";
 
 type Notify = (message: string, kind?: "success" | "error") => void;
 
@@ -38,7 +38,7 @@ export function DashboardPage({ role }: { role: Admin["role"] }) {
     <div className="stats-grid">{stats.map((item) => <article className={`stat-card tone-${item.tone}`} key={item.label}><span>{item.label}</span><strong>{item.value}</strong><small>{item.note}</small></article>)}</div>
     <div className="dashboard-grid">
       <section className="panel"><div className="panel-title"><h2>أحدث الأكواد</h2><span>{data.summary.totalCodes}</span></div>
-        {data.codes.length ? <div className="simple-list">{data.codes.slice(0, 5).map((item) => <div key={item.id}><div><strong>{item.customerName || item.adminLabel || "بدون اسم"}</strong><small className="ltr">TYF-•••••-•••••-{item.codeSuffix}</small></div><Status value={item.status} /></div>)}</div> : <p className="muted">لم تُنشأ أكواد بعد.</p>}
+        {data.codes.length ? <div className="simple-list">{data.codes.slice(0, 5).map((item) => <div key={item.id}><div><strong>{item.customerName || item.adminLabel || "بدون اسم"}</strong><small className="ltr">TYF-•••••-•••••-{item.codeSuffix}</small></div><Status value={item.effectiveStatus ?? item.status} /></div>)}</div> : <p className="muted">لم تُنشأ أكواد بعد.</p>}
       </section>
       <section className="panel"><div className="panel-title"><h2>حالة النظام</h2></div><div className="health-list">
         <div><span className="health-dot ok" />Licensing API</div><b>{data.health.status === "ready" ? "جاهز" : data.health.status}</b>
@@ -58,12 +58,12 @@ export function ActivationsPage({ notify, role }: { notify: Notify; role: Admin[
   const [copyBusy, setCopyBusy] = useState(false);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<"all" | Activation["status"]>("all");
+  const [filter, setFilter] = useState<"all" | ActivationStatus>("all");
   const [resetTarget, setResetTarget] = useState<Activation | null>(null);
   const [revokeTarget, setRevokeTarget] = useState<Activation | null>(null);
   const { data, error } = useData(async () => (await api.activations()).activationCodes, reload);
   const filtered = useMemo(() => (data ?? []).filter((item) => {
-    const matchesFilter = filter === "all" || item.status === filter;
+    const matchesFilter = filter === "all" || (item.effectiveStatus ?? item.status) === filter;
     const needle = query.trim().toLowerCase();
     const matchesQuery = !needle || [item.customerName, item.phoneNumber, item.adminLabel, item.externalReference, item.codeSuffix].some((value) => value?.toLowerCase().includes(needle));
     return matchesFilter && matchesQuery;
@@ -118,14 +118,14 @@ export function ActivationsPage({ notify, role }: { notify: Notify; role: Admin[
   return <>
     <PageHeader title="أكواد التفعيل" description="أنشئ تراخيص التطبيق وتابعها وأدر الجهاز المرتبط." action={canManage ? <Button onClick={() => setCreateOpen(true)}>+ كود جديد</Button> : undefined} />
     <div className="toolbar"><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث بالاسم أو الجوال أو آخر 6 خانات" aria-label="بحث في الأكواد" />
-      <select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="تصفية حسب الحالة"><option value="all">كل الحالات</option><option value="unused">جديد</option><option value="active">نشط</option><option value="revoked">ملغي</option></select></div>
+      <select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="تصفية حسب الحالة"><option value="all">كل الحالات</option><option value="unused">جديد</option><option value="active">نشط</option><option value="expired">منتهي</option><option value="revoked">ملغي</option></select></div>
     {error ? <EmptyState title="تعذر تحميل الأكواد" text={error} /> : !data ? <Loading /> : filtered.length === 0 ? <EmptyState title={data.length ? "لا توجد نتائج" : "لا توجد أكواد بعد"} text={data.length ? "غيّر البحث أو الفلتر." : "أنشئ أول كود تفعيل لمدة سنة أو مدى الحياة."} /> :
       <div className="table-wrap"><table><thead><tr><th>الكود</th><th>العميل</th><th>المدة</th><th>الجهاز</th><th>الحالة</th><th>التفعيل / الانتهاء</th><th>الإجراءات</th></tr></thead><tbody>{filtered.map((item) => <tr key={item.id}>
         <td><strong className="code-cell ltr">••••••-{item.codeSuffix}</strong><small>{item.adminLabel || "—"}</small></td>
         <td><strong>{item.customerName || "بدون اسم"}</strong><small className="ltr">{item.phoneNumber || item.externalReference || "—"}</small></td>
         <td>{licenseName(item.licenseKind)}</td><td><span className={`device-pill ${item.deviceBound ? "bound" : "free"}`}>{item.deviceBound ? "مرتبط" : "متاح"}</span></td>
-        <td><Status value={item.status} /></td><td><span>{formatDate(item.activatedAt)}</span><small>{item.grantExpiresAt ? `ينتهي ${formatDate(item.grantExpiresAt)}` : item.licenseKind === "lifetime" ? "بدون انتهاء" : "لم يُفعّل"}</small></td>
-        <td><div className="row-actions"><Button variant="ghost" disabled={!item.deviceBound || item.status !== "active"} onClick={() => setResetTarget(item)}>تغيير الجهاز</Button>{canManage && <Button variant="danger" disabled={item.status === "revoked"} onClick={() => setRevokeTarget(item)}>إلغاء</Button>}</div></td>
+        <td><Status value={item.effectiveStatus ?? item.status} /></td><td><span>{formatDate(item.activatedAt)}</span><small>{item.grantExpiresAt ? `ينتهي ${formatDate(item.grantExpiresAt)}` : item.licenseKind === "lifetime" ? "بدون انتهاء" : "لم يُفعّل"}</small></td>
+        <td><div className="row-actions"><Button variant="ghost" disabled={!item.deviceBound || (item.effectiveStatus ?? item.status) !== "active"} onClick={() => setResetTarget(item)}>تغيير الجهاز</Button>{canManage && <Button variant="danger" disabled={item.status === "revoked"} onClick={() => setRevokeTarget(item)}>إلغاء</Button>}</div></td>
       </tr>)}</tbody></table></div>}
 
     {createOpen && <Modal title="إنشاء كود تفعيل" onClose={() => setCreateOpen(false)} width="wide"><form className="form" onSubmit={create}>

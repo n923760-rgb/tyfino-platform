@@ -3,6 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type { Pool } from "pg";
 
 type Summary = { totalCodes: number; availableCodes: number; activeLicenses: number; boundDevices: number };
+type CodeStatus = { id: string; status: string; effectiveStatus: string };
 
 /** Serial fixture: the existing lifecycle test owns the disposable database. */
 export async function assertAdminDashboardSummary(
@@ -64,7 +65,7 @@ export async function assertAdminDashboardSummary(
 
     const response = await list();
     assert.equal(response.statusCode, 200);
-    const data = response.json() as { activationCodes: { status: string }[]; summary: Summary };
+    const data = response.json() as { activationCodes: CodeStatus[]; summary: Summary };
     // Old list consumers still receive a bounded array; valid old grants are outside it.
     assert.equal(data.activationCodes.length, 500);
     assert.ok(data.activationCodes.every(code => code.status === "unused"));
@@ -83,6 +84,35 @@ export async function assertAdminDashboardSummary(
     assert.deepEqual(support.json().summary, data.summary);
     assert.deepEqual(Object.keys(data.summary).sort(),
       ["activeLicenses", "availableCodes", "boundDevices", "totalCodes"]);
+
+    // Move status samples inside the existing list boundary and compare the two read endpoints.
+    const featured = await owner.query<{ id: string; code_hash: string }>(
+      `UPDATE activation_codes SET created_at = now() + interval '1 minute'
+         WHERE code_hash = ANY($1::text[]) RETURNING id, code_hash`,
+      [["test-dashboard-summary-unused-expired", "test-dashboard-summary-annual-expired",
+        "test-dashboard-summary-annual-active", "test-dashboard-summary-lifetime-revoked"]]
+    );
+    assert.equal(featured.rows.length, 4);
+    const expected = {
+      "test-dashboard-summary-unused-expired": ["unused", "expired"],
+      "test-dashboard-summary-annual-expired": ["active", "expired"],
+      "test-dashboard-summary-annual-active": ["active", "active"],
+      "test-dashboard-summary-lifetime-revoked": ["revoked", "revoked"]
+    } as const;
+    const featuredList = await list();
+    assert.equal(featuredList.statusCode, 200);
+    const featuredCodes = featuredList.json().activationCodes as CodeStatus[];
+    for (const row of featured.rows) {
+      const expectedPair = expected[row.code_hash as keyof typeof expected];
+      const listed = featuredCodes.find(code => code.id === row.id);
+      const detail = await app.inject({
+        method: "GET", url: `/v1/admin/activation-codes/${row.id}`, headers: { cookie }
+      });
+      assert.equal(detail.statusCode, 200);
+      const inspected = detail.json().activationCode as CodeStatus;
+      assert.deepEqual([listed?.status, listed?.effectiveStatus], expectedPair);
+      assert.deepEqual([inspected.status, inspected.effectiveStatus], expectedPair);
+    }
   } finally {
     try {
       if (committed) {

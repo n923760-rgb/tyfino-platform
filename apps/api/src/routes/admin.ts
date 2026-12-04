@@ -18,17 +18,23 @@ const CreateCode = z.object({
 const ResetBody = z.object({ reason: z.string().trim().min(3).max(500) }).strict();
 const SettingsBody = z.object({ trialEnabled: z.boolean() }).strict();
 
+const activationReadFields = `id, code_suffix AS "codeSuffix", license_kind AS "licenseKind", status,
+  CASE
+    WHEN status = 'unused' AND activated_at IS NULL AND pre_activation_expires_at <= now() THEN 'expired'
+    WHEN status = 'active' AND grant_expires_at <= now() THEN 'expired'
+    ELSE status
+  END AS "effectiveStatus",
+  pre_activation_expires_at AS "preActivationExpiresAt", activated_at AS "activatedAt",
+  grant_starts_at AS "grantStartsAt", grant_expires_at AS "grantExpiresAt",
+  (bound_installation_id IS NOT NULL) AS "deviceBound", customer_name AS "customerName",
+  phone_number AS "phoneNumber", external_reference AS "externalReference",
+  admin_label AS "adminLabel", internal_note AS "internalNote", created_at AS "createdAt"`;
+
 export async function registerAdminRoutes(app: FastifyInstance, db: Database, config: AppConfig): Promise<void> {
   app.get("/v1/admin/activation-codes", async (request, reply) => {
     if (!(await requireAdmin(request, reply, db, config))) return;
     const result = await db.query(
-      `SELECT id, code_suffix AS "codeSuffix", license_kind AS "licenseKind", status,
-              pre_activation_expires_at AS "preActivationExpiresAt", activated_at AS "activatedAt",
-              grant_starts_at AS "grantStartsAt", grant_expires_at AS "grantExpiresAt",
-              (bound_installation_id IS NOT NULL) AS "deviceBound", customer_name AS "customerName",
-              phone_number AS "phoneNumber", external_reference AS "externalReference",
-              admin_label AS "adminLabel", internal_note AS "internalNote", created_at AS "createdAt"
-         FROM activation_codes ORDER BY created_at DESC LIMIT 500`
+      `SELECT ${activationReadFields} FROM activation_codes ORDER BY created_at DESC LIMIT 500`
     );
     const summary = await db.query<{
       totalCodes: number; availableCodes: number; activeLicenses: number; boundDevices: number;
@@ -92,13 +98,7 @@ export async function registerAdminRoutes(app: FastifyInstance, db: Database, co
     const params = UuidParams.safeParse(request.params);
     if (!params.success) return reply.code(400).send({ error: "invalid_request" });
     const result = await db.query(
-      `SELECT id, code_suffix AS "codeSuffix", license_kind AS "licenseKind", status,
-              pre_activation_expires_at AS "preActivationExpiresAt", activated_at AS "activatedAt",
-              grant_starts_at AS "grantStartsAt", grant_expires_at AS "grantExpiresAt",
-              (bound_installation_id IS NOT NULL) AS "deviceBound", customer_name AS "customerName",
-              phone_number AS "phoneNumber", external_reference AS "externalReference",
-              admin_label AS "adminLabel", internal_note AS "internalNote", created_at AS "createdAt"
-         FROM activation_codes WHERE id = $1`, [params.data.id]
+      `SELECT ${activationReadFields} FROM activation_codes WHERE id = $1`, [params.data.id]
     );
     if (!result.rows[0]) return reply.code(404).send({ error: "activation_not_found" });
     return { activationCode: result.rows[0] };

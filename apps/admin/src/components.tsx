@@ -66,7 +66,7 @@ export function Modal({ title, children, onClose, width = "normal" }: {
   </dialog>;
 }
 
-const statusText: Record<string, string> = { active: "نشط", unused: "جديد", revoked: "ملغي" };
+const statusText: Record<string, string> = { active: "نشط", unused: "جديد", revoked: "ملغي", expired: "منتهي" };
 export function Status({ value }: { value: string }) {
   return <span className={`status status-${value}`}>{statusText[value] ?? value}</span>;
 }

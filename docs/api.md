@@ -245,6 +245,8 @@ Admin authentication and authorization are enforced server-side on every route.
 
 The first-use deadline is irrelevant after activation. The summary returns counts only, not installation identities, codes or customer metadata. Existing Admin read authorization remains required, including for Support. This is an additive V1 response field; existing list consumers keep using `activationCodes`. The updated Dashboard requires the summary and shows a localized load failure if a server does not supply it, instead of guessing totals from the bounded list. Backend support must be available before rolling out that Dashboard. No licensing-authority, trial, reset or revocation behavior changes.
 
+List and detail records preserve the stored `status` and add an `effectiveStatus` derived at read time from the database clock. The new field reports `expired` for an unused code past its first-use deadline or an active grant past its grant expiry. Revoked codes remain revoked. Admin uses the derived state to label and filter expired records and to disable the unavailable device-reset action. Deploy the API update first so the dashboard can display expiry immediately after its own update. Existing clients continue to read `status`.
+
 The aggregate has a fixed response size and uses the existing database statement timeout. Production query latency on a large deployed database has not been measured.
 
 Forbidden Admin routes include provider hosts, provider accounts, IPTV credentials, M3U, Stalker/MAC Portal, packages, channels, streams, reseller operations, and IPTV expiry.
