@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import dev.tyfino.foundation.usesLowMemoryArtwork
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.repeatOnLifecycle
@@ -90,6 +91,7 @@ import dev.tyfino.foundation.xtream.CatalogRepository
 import dev.tyfino.foundation.xtream.CatalogSection
 import dev.tyfino.foundation.xtream.XtreamAccountStore
 import dev.tyfino.foundation.ui.components.FocusVisibleButton
+import dev.tyfino.foundation.ui.components.contentFocusBorder
 import dev.tyfino.foundation.ui.components.FocusIconButton
 import dev.tyfino.foundation.ui.components.rememberInitialFocusRequester
 import kotlinx.coroutines.Dispatchers
@@ -336,6 +338,7 @@ internal fun HomeShowcase(
     onOpenSeries: (CatalogItem) -> Unit,
     modifier: Modifier = Modifier,
     rotationIntervalMillis: Long = 7_000L,
+    allowAutomaticRotation: Boolean = !LocalContext.current.usesLowMemoryArtwork,
 ) {
     if (highlights.isEmpty()) return
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -351,7 +354,7 @@ internal fun HomeShowcase(
     var selected by remember(highlights) { mutableIntStateOf(0) }
     var paused by remember { mutableStateOf(false) }
     var hasFocus by remember { mutableStateOf(false) }
-    val canRotate = highlights.size > 1 && !paused && !touchExploration &&
+    val canRotate = allowAutomaticRotation && highlights.size > 1 && !paused && !touchExploration &&
         !(hasFocus && inputMode == InputMode.Keyboard)
     LaunchedEffect(highlights, selected, canRotate, lifecycleOwner, rotationIntervalMillis) {
         if (canRotate) lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
@@ -383,12 +386,14 @@ internal fun HomeShowcase(
             FocusVisibleButton(stringResource(R.string.home_showcase_next),
                 { selected = (selected + 1) % highlights.size },
                 prominent = false, modifier = Modifier.weight(1f).testTag("home-showcase-next"))
-            FocusIconButton(
-                icon = if (paused) R.drawable.ic_play else R.drawable.ic_pause,
-                description = stringResource(if (paused) R.string.home_showcase_start else R.string.home_showcase_pause),
-                onClick = { paused = !paused },
-                modifier = Modifier.testTag("home-showcase-pause"),
-            )
+            if (allowAutomaticRotation) {
+                FocusIconButton(
+                    icon = if (paused) R.drawable.ic_play else R.drawable.ic_pause,
+                    description = stringResource(if (paused) R.string.home_showcase_start else R.string.home_showcase_pause),
+                    onClick = { paused = !paused },
+                    modifier = Modifier.testTag("home-showcase-pause"),
+                )
+            }
         }
         Text(stringResource(R.string.home_showcase_cached), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -435,7 +440,13 @@ private fun HomeResumeCard(title: String, artwork: String?, progress: Int?, widt
 private fun HomeHero(featured: HomeFeatured, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val request = remember(context, featured.artworkUrl) {
-        featured.artworkUrl?.let { ImageRequest.Builder(context).data(it).crossfade(150).build() }
+        featured.artworkUrl?.let {
+            ImageRequest.Builder(context).data(it)
+                .apply {
+                    if (context.usesLowMemoryArtwork) crossfade(false) else crossfade(150)
+                }
+                .build()
+        }
     }
     val metadata = remember(featured) { HomePresentation.metadata(when (featured) {
         is HomeFeatured.NewMovie -> featured.item
@@ -598,8 +609,7 @@ private fun HomeBrowseCard(section: CatalogSection, onClick: () -> Unit, modifie
             .testTag("home-browse-${section.name.lowercase()}"),
         shape = MaterialTheme.shapes.medium,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(if (focused) 3.dp else 1.dp,
-            if (focused) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant),
+        border = contentFocusBorder(focused),
     ) {
         if (stacked) Column(
             Modifier.background(Brush.verticalGradient(listOf(accent.copy(alpha = 0.08f),

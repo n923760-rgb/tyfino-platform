@@ -8,6 +8,7 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -477,10 +478,11 @@ private fun PlayerSurface(
     ) {
         var releasing = false
         var recordedStart = false
-        var liveRetryAttempts = 0
+        val liveRetryBudget = if (selection.section == CatalogSection.Live) LiveRetryBudget() else null
         var retryJob: Job? = null
         var recoverableLiveError = false
         fun releasePlayer() {
+            liveRetryBudget?.onPlayingChanged(false)
             retryJob?.cancel()
             retryJob = null
             recoverableLiveError = false
@@ -524,8 +526,10 @@ private fun PlayerSurface(
                 onPause = { current ->
                     if (!releasing && !exitRequested) persistImmediately(snapshot(current))
                 },
-                onPlaying = playing@{ current ->
-                    if (recordedStart || player !== current || releasing || exitRequested) return@playing
+                onPlayingChanged = playing@{ current, isPlaying ->
+                    if (player !== current || releasing || exitRequested) return@playing
+                    liveRetryBudget?.onPlayingChanged(isPlaying)
+                    if (!isPlaying || recordedStart) return@playing
                     if (selection.section == CatalogSection.Live) {
                         val account = accountStore.load()
                         if (account?.accountId != selection.accountId ||
@@ -540,16 +544,14 @@ private fun PlayerSurface(
                         scope.launch { catalogHistoryRepository.recordStarted(selection) }
                     }
                 },
-                onFailure = { current, error ->
-                    val retryDelay = if (selection.section == CatalogSection.Live) {
-                        liveRetryDelayMillis(error.errorCode, liveRetryAttempts)
-                    } else null
+                onFailure = failure@{ current, error ->
+                    if (player !== current || releasing || exitRequested) return@failure
+                    val retryDelay = liveRetryBudget?.schedule(error.errorCode)
                     if (retryDelay == null) {
                         recoverableLiveError = false
                         playbackFailureMessage = terminalPlaybackErrorMessage(error.errorCode)
                     } else {
                         recoverableLiveError = true
-                        liveRetryAttempts++
                         retryJob?.cancel()
                         retryJob = scope.launch {
                             delay(retryDelay)
@@ -574,14 +576,26 @@ private fun PlayerSurface(
             )
         }
 
-        // A restored default network advances a pending bounded retry; it never creates
-        // an extra retry after the three attempts have been exhausted.
+        // A validated default network can advance an already scheduled retry.
         val connectivity = if (selection.section == CatalogSection.Live) {
             context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         } else null
         val networkCallback = if (connectivity != null) object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
+            private var validatedNetwork: Network? = null
+
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                val validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                 scope.launch {
+                    if (!validated) {
+                        if (validatedNetwork == network) validatedNetwork = null
+                        return@launch
+                    }
+                    if (validatedNetwork == network || connectivity.activeNetwork != network ||
+                        connectivity.getNetworkCapabilities(network)
+                            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) != true
+                    ) return@launch
+                    validatedNetwork = network
+
                     val current = player ?: return@launch
                     if (!recoverableLiveError || retryJob?.isActive != true || releasing || exitRequested ||
                         !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
@@ -600,6 +614,12 @@ private fun PlayerSurface(
                     recoverableLiveError = false
                     current.seekToDefaultPosition()
                     current.prepare()
+                }
+            }
+
+            override fun onLost(network: Network) {
+                scope.launch {
+                    if (validatedNetwork == network) validatedNetwork = null
                 }
             }
         } else null
@@ -764,7 +784,10 @@ private fun PlayerSurface(
         playbackFailureMessage?.let { message ->
             PlaybackFailure(
                 message = message,
-                onRetry = { retryAttempt++ },
+                onRetry = {
+                    returnedFromBackground = false
+                    retryAttempt++
+                },
                 onBack = ::requestExit,
                 modifier = Modifier.align(Alignment.Center),
             )
@@ -951,7 +974,7 @@ private fun createPlayer(
     autoPlay: Boolean,
     onReady: (ExoPlayer, Long, Boolean) -> Unit,
     onPause: (ExoPlayer) -> Unit,
-    onPlaying: (ExoPlayer) -> Unit,
+    onPlayingChanged: (ExoPlayer, Boolean) -> Unit,
     onFailure: (ExoPlayer, PlaybackException) -> Unit,
     onTracksChanged: (ExoPlayer, Tracks) -> Unit,
 ): ExoPlayer {
@@ -977,7 +1000,7 @@ private fun createPlayer(
                     }
 
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying && readyDispatched) onPlaying(this@apply)
+                        if (readyDispatched) onPlayingChanged(this@apply, isPlaying)
                     }
 
                     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {

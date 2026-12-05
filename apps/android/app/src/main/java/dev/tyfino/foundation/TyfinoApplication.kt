@@ -21,6 +21,11 @@ import okio.Path.Companion.toOkioPath
 import okio.buffer
 
 class TyfinoApplication : Application(), SingletonImageLoader.Factory {
+    internal val usesLowMemoryArtwork: Boolean by lazy {
+        val activityManager = getSystemService(ActivityManager::class.java)
+        activityManager?.isLowRamDevice == true || (activityManager?.memoryClass ?: Int.MAX_VALUE) < 128
+    }
+
     override fun onCreate() {
         super.onCreate()
         NewContentNotifier(this).restoreSchedule()
@@ -28,7 +33,10 @@ class TyfinoApplication : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: Context): ImageLoader = ImageLoader.Builder(context)
         .memoryCache {
             MemoryCache.Builder()
-                .maxSizePercent(context, artworkMemoryPercent(context))
+                .maxSizePercent(
+                    context,
+                    if (usesLowMemoryArtwork) ARTWORK_LOW_MEMORY_PERCENT else ARTWORK_MEMORY_PERCENT,
+                )
                 .build()
         }
         .diskCache {
@@ -58,13 +66,6 @@ class TyfinoApplication : Application(), SingletonImageLoader.Factory {
             .build()
     }
 
-    private fun artworkMemoryPercent(context: Context): Double {
-        val activityManager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-        return if (activityManager?.isLowRamDevice == true ||
-            (activityManager?.memoryClass ?: Int.MAX_VALUE) < 128
-        ) ARTWORK_LOW_MEMORY_PERCENT else ARTWORK_MEMORY_PERCENT
-    }
-
     private companion object {
         const val ARTWORK_MEMORY_PERCENT = 0.20
         const val ARTWORK_LOW_MEMORY_PERCENT = 0.10
@@ -76,6 +77,9 @@ class TyfinoApplication : Application(), SingletonImageLoader.Factory {
         const val ARTWORK_CALL_TIMEOUT_SECONDS = 12L
     }
 }
+
+internal val Context.usesLowMemoryArtwork: Boolean
+    get() = (applicationContext as? TyfinoApplication)?.usesLowMemoryArtwork == true
 
 internal object ArtworkNetworkPolicy {
     const val MAX_RESPONSE_BYTES = 8L * 1024L * 1024L

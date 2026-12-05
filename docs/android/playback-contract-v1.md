@@ -125,6 +125,7 @@ A Movie requires a present, valid `container_extension`. TYFINO does not guess `
 - Playback uses bounded connection and read timeouts selected during implementation and verified by tests.
 - Media segment retries remain Media3's bounded player behavior; TYFINO does not add an unbounded application retry loop.
 - The UI exposes one explicit retry/reconnect action after terminal playback failure.
+- If Media3 reports that decoder resources were reclaimed, the localized terminal message treats the interruption as temporary and suggests stopping other media playback before retrying. The app maps the numeric error code without exposing the exception message.
 
 Some Xtream live and movie endpoints redirect to a media origin. V1 permits at most **three** HTTP redirects for playback only when each target:
 
