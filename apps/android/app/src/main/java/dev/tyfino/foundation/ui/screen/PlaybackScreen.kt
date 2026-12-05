@@ -516,8 +516,10 @@ private fun PlayerSurface(
                         account?.accountId == selection.accountId &&
                         account.generation == selection.accountGeneration
                     ) {
-                        val duration = current.duration.takeIf { it != C.TIME_UNSET && it > 0L }
-                        current.seekTo(MovieResumePresentation.resumePosition(position, duration))
+                        if (selection.section != CatalogSection.Live) {
+                            val duration = current.duration.takeIf { it != C.TIME_UNSET && it > 0L }
+                            current.seekTo(MovieResumePresentation.resumePosition(position, duration))
+                        }
                         current.playWhenReady = autoPlay
                     } else {
                         playbackFailureMessage = R.string.playback_error_account

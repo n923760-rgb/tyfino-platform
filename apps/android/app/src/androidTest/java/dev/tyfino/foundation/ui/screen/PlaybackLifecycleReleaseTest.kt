@@ -16,6 +16,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.ui.PlayerView
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
@@ -103,6 +104,69 @@ class PlaybackLifecycleReleaseTest {
             }
         } finally {
             server.close()
+        }
+    }
+
+    @Test
+    fun liveChannelKeepsThePlaylistStartPositionWhenPreparedPaused() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        PlaybackFixtureServer(instrumentation.context.assets).use { server ->
+            server.start()
+            val account = SavedXtreamAccount(
+                accountId = "fixture-account",
+                generation = 1L,
+                endpoint = ProviderEndpoint(baseUrl = server.baseUrl(), isCleartext = true),
+                username = "fixture",
+                password = "fixture",
+                cleartextConsent = true,
+            )
+            val accountStore = FixedAccountStore(account)
+            val resumeRepository = MovieResumeRepository(accountStore, EmptyResumeStore)
+            val selection = PlaybackSelection(
+                accountId = account.accountId,
+                accountGeneration = account.generation,
+                section = CatalogSection.Live,
+                providerItemId = "44",
+                containerExtension = "m3u8",
+            )
+            val channels = PreviousLiveChannelController()
+            val owner = object : LifecycleOwner {
+                val registry = LifecycleRegistry(this)
+                override val lifecycle: Lifecycle get() = registry
+            }
+            compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+            compose.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    MaterialTheme {
+                        PlaybackScreen(selection, accountStore, resumeRepository, channels, {}, {})
+                    }
+                }
+            }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("playback-screen").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.runOnIdle {
+                owner.registry.currentState = Lifecycle.State.STARTED
+                owner.registry.currentState = Lifecycle.State.CREATED
+                owner.registry.currentState = Lifecycle.State.STARTED
+            }
+            lateinit var player: Player
+            onView(isAssignableFrom(PlayerView::class.java)).check { view, error ->
+                if (error != null) throw error
+                player = checkNotNull((view as PlayerView).player)
+            }
+            compose.waitUntil(15_000) {
+                var ready = false
+                instrumentation.runOnMainSync { ready = player.playbackState == Player.STATE_READY }
+                ready
+            }
+            compose.runOnIdle {
+                val window = player.currentTimeline.getWindow(player.currentMediaItemIndex, Timeline.Window())
+                assertFalse(player.playWhenReady)
+                assertEquals(600L, window.defaultPositionMs)
+                assertEquals(window.defaultPositionMs, player.currentPosition)
+                owner.registry.currentState = Lifecycle.State.CREATED
+            }
         }
     }
 
