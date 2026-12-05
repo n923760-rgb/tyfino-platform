@@ -335,6 +335,10 @@ private fun PlayerSurface(
     val scope = rememberCoroutineScope()
     var retryAttempt by remember { mutableIntStateOf(0) }
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
+    // In-memory only, scoped to this exact prepared media and account.
+    var sessionTrackParameters by remember(reference, selection, episodeSelection) {
+        mutableStateOf<TrackSelectionParameters?>(null)
+    }
     var playbackFailureMessage by remember { mutableStateOf<Int?>(null) }
     var audioTracks by remember { mutableStateOf(emptyList<EmbeddedTrackOption>()) }
     var subtitleTracks by remember { mutableStateOf(emptyList<EmbeddedTrackOption>()) }
@@ -419,9 +423,9 @@ private fun PlayerSurface(
             displayLocale = displayLocale,
             parameters = parameters,
         )
-        audioAutomatic = parameters.isAutomatic(C.TRACK_TYPE_AUDIO)
+        audioAutomatic = C.TRACK_TYPE_AUDIO !in parameters.disabledTrackTypes && audioTracks.none { it.selected }
         subtitlesDisabled = C.TRACK_TYPE_TEXT in parameters.disabledTrackTypes
-        subtitleAutomatic = !subtitlesDisabled && parameters.isAutomatic(C.TRACK_TYPE_TEXT)
+        subtitleAutomatic = !subtitlesDisabled && subtitleTracks.none { it.selected }
     }
 
     fun select(trackType: Int, option: EmbeddedTrackOption?) {
@@ -436,6 +440,7 @@ private fun PlayerSurface(
             )
         }
         current.trackSelectionParameters = builder.build()
+        sessionTrackParameters = current.trackSelectionParameters
         refreshTracks(current)
         activeMenu = null
     }
@@ -447,6 +452,7 @@ private fun PlayerSurface(
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .build()
+        sessionTrackParameters = current.trackSelectionParameters
         refreshTracks(current)
         activeMenu = null
     }
@@ -507,6 +513,7 @@ private fun PlayerSurface(
                 cleartextConsent = cleartextConsent,
                 section = selection.section,
                 initialPositionMillis = startPositionMillis,
+                initialTrackParameters = sessionTrackParameters,
                 autoPlay = !returnedFromBackground,
                 onReady = { current, position, autoPlay ->
                     val account = accountStore.load()
@@ -570,8 +577,16 @@ private fun PlayerSurface(
                         }
                     }
                 },
-                onTracksChanged = { current, tracks -> refreshTracks(current, tracks) },
+                onTracksChanged = tracksChanged@{ current, tracks ->
+                    if (player !== current || releasing || exitRequested) return@tracksChanged
+                    val account = accountStore.load()
+                    if (account?.accountId != selection.accountId ||
+                        account.generation != selection.accountGeneration
+                    ) return@tracksChanged
+                    refreshTracks(current, tracks)
+                },
             )
+            player?.let { refreshTracks(it) }
         }
 
         // A restored default network advances a pending bounded retry; it never creates
@@ -948,6 +963,7 @@ private fun createPlayer(
     cleartextConsent: Boolean,
     section: CatalogSection,
     initialPositionMillis: Long,
+    initialTrackParameters: TrackSelectionParameters?,
     autoPlay: Boolean,
     onReady: (ExoPlayer, Long, Boolean) -> Unit,
     onPause: (ExoPlayer) -> Unit,
@@ -985,6 +1001,7 @@ private fun createPlayer(
                     }
                 },
             )
+            initialTrackParameters?.let { trackSelectionParameters = it }
             setMediaItem(MediaItem.fromUri(reference.uri.toASCIIString()))
             playWhenReady = false
             prepare()
@@ -1021,9 +1038,6 @@ private fun Tracks.supportedOptions(
             }
     }
     .toList()
-
-private fun TrackSelectionParameters.isAutomatic(trackType: Int): Boolean =
-    trackType !in disabledTrackTypes && overrides.values.none { it.type == trackType }
 
 private fun selectionLabel(label: String, selected: Boolean, selectedSuffix: String): String =
     if (selected) "$label — $selectedSuffix" else label
