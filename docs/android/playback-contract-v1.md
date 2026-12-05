@@ -219,7 +219,7 @@ It must not store the title, artwork URL, username, password, host, playback URI
 ### 10.2 Resume rules
 
 - Offer automatic resume when the saved position is at least 30 seconds and not completed.
-- Seek only after the media timeline is ready and ownership still matches.
+- Seek only after the media timeline is ready and ownership still matches. Interrupted preparation must retain the pending resume position; only a player that has applied its initial seek can replace it with a progress snapshot.
 - Clamp a valid saved position to the current duration when provider metadata changed.
 - A stale record from another Account ID is never read or applied.
 

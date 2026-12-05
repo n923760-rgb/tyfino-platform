@@ -336,6 +336,7 @@ private fun PlayerSurface(
     val scope = rememberCoroutineScope()
     var retryAttempt by remember { mutableIntStateOf(0) }
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
+    var progressPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
     var playbackFailureMessage by remember { mutableStateOf<Int?>(null) }
     var audioTracks by remember { mutableStateOf(emptyList<EmbeddedTrackOption>()) }
     var subtitleTracks by remember { mutableStateOf(emptyList<EmbeddedTrackOption>()) }
@@ -365,7 +366,9 @@ private fun PlayerSurface(
     }
 
     fun snapshot(current: ExoPlayer?): PlaybackProgressSnapshot? {
-        if ((selection.section != CatalogSection.Movies && episodeSelection == null) || current == null) {
+        if ((selection.section != CatalogSection.Movies && episodeSelection == null) ||
+            current == null || progressPlayer !== current
+        ) {
             return null
         }
         val duration = current.duration.takeIf { it != C.TIME_UNSET && it > 0L }
@@ -491,6 +494,7 @@ private fun PlayerSurface(
             progress?.let { startPositionMillis = it.positionMillis }
             releasing = true
             player = null
+            progressPlayer = null
             activeMenu = null
             audioTracks = emptyList()
             subtitleTracks = emptyList()
@@ -499,7 +503,7 @@ private fun PlayerSurface(
             persistImmediately(progress)
         }
         fun startPlayer() {
-            if (player != null) return
+            if (player != null || exitRequested) return
             releasing = false
             playbackFailureMessage = null
             recoverableLiveError = false
@@ -510,7 +514,8 @@ private fun PlayerSurface(
                 section = selection.section,
                 initialPositionMillis = startPositionMillis,
                 autoPlay = !returnedFromBackground,
-                onReady = { current, position, autoPlay ->
+                onReady = ready@{ current, position, autoPlay ->
+                    if (player !== current || releasing || exitRequested) return@ready
                     val account = accountStore.load()
                     if (
                         account?.accountId == selection.accountId &&
@@ -519,6 +524,7 @@ private fun PlayerSurface(
                         if (selection.section != CatalogSection.Live) {
                             val duration = current.duration.takeIf { it != C.TIME_UNSET && it > 0L }
                             current.seekTo(MovieResumePresentation.resumePosition(position, duration))
+                            progressPlayer = current
                         }
                         current.playWhenReady = autoPlay
                     } else {

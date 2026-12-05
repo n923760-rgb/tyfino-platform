@@ -206,6 +206,10 @@ internal class PlaybackFixtureServer(
             bytes = assets.open("playback/movie.mp4").use { it.readBytes() },
             contentType = "video/mp4",
         ),
+        "/movie/fixture/fixture/45.mp4" to Fixture(
+            bytes = assets.open("playback/resume.mp4").use { it.readBytes() },
+            contentType = "video/mp4",
+        ),
         "/live/index.m3u8" to Fixture(
             bytes = assets.open("playback/live/index.m3u8").use { it.readBytes() },
             contentType = "application/vnd.apple.mpegurl",
