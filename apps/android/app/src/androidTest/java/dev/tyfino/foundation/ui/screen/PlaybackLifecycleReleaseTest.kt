@@ -103,6 +103,69 @@ class PlaybackLifecycleReleaseTest {
     }
 
     @Test
+    fun movieResumeSurvivesBackgroundBeforeFirstReady() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        PlaybackFixtureServer(instrumentation.context.assets).use { server ->
+            server.start()
+            val account = SavedXtreamAccount(
+                accountId = "fixture-account",
+                generation = 1L,
+                endpoint = ProviderEndpoint(baseUrl = server.baseUrl(), isCleartext = true),
+                username = "fixture",
+                password = "fixture",
+                cleartextConsent = true,
+            )
+            val accountStore = FixedAccountStore(account)
+            val saved = MovieResumeRecord(account.accountId, "45", 60_000L, 150_000L, 1L)
+            val resumeStore = object : MovieResumeStore by EmptyResumeStore {
+                override fun load(accountId: String, providerItemId: String): MovieResumeRecord? =
+                    saved.takeIf { it.accountId == accountId && it.providerItemId == providerItemId }
+            }
+            val resumeRepository = MovieResumeRepository(accountStore, resumeStore)
+            val selection = PlaybackSelection(account.accountId, account.generation, CatalogSection.Movies, "45", "mp4")
+            val channels = PreviousLiveChannelController()
+            val owner = object : LifecycleOwner {
+                val registry = LifecycleRegistry(this)
+                override val lifecycle: Lifecycle get() = registry
+            }
+            compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+            compose.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    MaterialTheme {
+                        PlaybackScreen(selection, accountStore, resumeRepository, channels, {}, {})
+                    }
+                }
+            }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("playback-screen").fetchSemanticsNodes().isNotEmpty()
+            }
+            // Interrupt initial preparation in the same main-thread turn, before any ready callback.
+            compose.runOnIdle {
+                owner.registry.currentState = Lifecycle.State.STARTED
+                owner.registry.currentState = Lifecycle.State.CREATED
+                owner.registry.currentState = Lifecycle.State.STARTED
+            }
+            lateinit var player: Player
+            onView(isAssignableFrom(PlayerView::class.java)).check { view, error ->
+                if (error != null) throw error
+                player = checkNotNull((view as PlayerView).player)
+            }
+            compose.waitUntil(15_000) {
+                var resumed = false
+                instrumentation.runOnMainSync {
+                    resumed = player.playbackState == Player.STATE_READY && player.currentPosition == 60_000L
+                }
+                resumed
+            }
+            compose.runOnIdle {
+                assertFalse(player.playWhenReady)
+                assertEquals(60_000L, player.currentPosition)
+                owner.registry.currentState = Lifecycle.State.CREATED
+            }
+        }
+    }
+
+    @Test
     fun pausedLivePlayerDoesNotReplacePreviousChannelUntilPlaying() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         PlaybackFixtureServer(instrumentation.context.assets).use { server ->
