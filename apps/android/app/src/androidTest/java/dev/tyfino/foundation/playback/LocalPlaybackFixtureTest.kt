@@ -210,6 +210,10 @@ internal class PlaybackFixtureServer(
             bytes = assets.open("playback/live/index.m3u8").use { it.readBytes() },
             contentType = "application/vnd.apple.mpegurl",
         ),
+        "/live/fixture/fixture/44.m3u8" to Fixture(
+            bytes = assets.open("playback/live/start-offset.m3u8").use { it.readBytes() },
+            contentType = "application/vnd.apple.mpegurl",
+        ),
         "/live/segment000.ts" to Fixture(
             bytes = assets.open("playback/live/segment000.ts").use { it.readBytes() },
             contentType = "video/mp2t",

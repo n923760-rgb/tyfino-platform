@@ -159,6 +159,8 @@ Rules:
 5. Create one media item and prepare the player.
 6. Start playback only while the destination owner remains current.
 
+Live channels use the Media3 default position provided by the media timeline. For adaptive streams this is typically near the live edge. Saved-position seeks apply to on-demand playback.
+
 ### 8.2 Foreground and background
 
 - V1 video pauses when the application loses the foreground.
