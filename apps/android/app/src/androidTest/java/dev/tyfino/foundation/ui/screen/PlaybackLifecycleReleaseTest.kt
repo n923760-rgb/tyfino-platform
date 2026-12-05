@@ -5,6 +5,7 @@ package dev.tyfino.foundation.ui.screen
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -15,6 +16,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.ui.PlayerView
@@ -35,6 +37,8 @@ import dev.tyfino.foundation.xtream.SavedXtreamAccount
 import dev.tyfino.foundation.xtream.XtreamAccountStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -228,6 +232,92 @@ class PlaybackLifecycleReleaseTest {
             compose.runOnIdle {
                 assertFalse(player.playWhenReady)
                 assertEquals(60_000L, player.currentPosition)
+                owner.registry.currentState = Lifecycle.State.CREATED
+            }
+        }
+    }
+
+    @Test
+    fun subtitleChoiceSurvivesPlayerRecreationButNotASeparateDestination() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        PlaybackFixtureServer(instrumentation.context.assets).use { server ->
+            server.start()
+            val account = SavedXtreamAccount(
+                accountId = "fixture-account",
+                generation = 1L,
+                endpoint = ProviderEndpoint(baseUrl = server.baseUrl(), isCleartext = true),
+                username = "fixture",
+                password = "fixture",
+                cleartextConsent = true,
+            )
+            val accountStore = FixedAccountStore(account)
+            val resumeRepository = MovieResumeRepository(accountStore, EmptyResumeStore)
+            val selection = PlaybackSelection(account.accountId, account.generation, CatalogSection.Live, "42", "m3u8")
+            val channels = PreviousLiveChannelController()
+            val visible = mutableStateOf(true)
+            val owner = object : LifecycleOwner {
+                val registry = LifecycleRegistry(this)
+                override val lifecycle: Lifecycle get() = registry
+            }
+            compose.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
+            compose.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    MaterialTheme {
+                        if (visible.value) {
+                            PlaybackScreen(selection, accountStore, resumeRepository, channels, {}, {})
+                        }
+                    }
+                }
+            }
+            fun mountedPlayer(): Player {
+                compose.waitUntil(10_000) {
+                    compose.onAllNodesWithTag("playback-subtitles").fetchSemanticsNodes().isNotEmpty()
+                }
+                lateinit var mounted: Player
+                onView(isAssignableFrom(PlayerView::class.java)).check { view, error ->
+                    if (error != null) throw error
+                    mounted = checkNotNull((view as PlayerView).player)
+                }
+                return mounted
+            }
+            fun recreate(): Player {
+                compose.runOnIdle {
+                    owner.registry.currentState = Lifecycle.State.CREATED
+                    owner.registry.currentState = Lifecycle.State.STARTED
+                }
+                return mountedPlayer()
+            }
+            val first = mountedPlayer()
+            compose.onNodeWithTag("playback-subtitles").performClick()
+            compose.onNodeWithTag("track-picker-off").performClick()
+            compose.runOnIdle {
+                assertTrue(C.TRACK_TYPE_TEXT in first.trackSelectionParameters.disabledTrackTypes)
+            }
+            val second = recreate()
+            compose.runOnIdle {
+                assertNotSame(first, second)
+                assertTrue(C.TRACK_TYPE_TEXT in second.trackSelectionParameters.disabledTrackTypes)
+            }
+            compose.onNodeWithTag("playback-subtitles").performClick()
+            compose.onNodeWithTag("track-picker-off").assertIsSelected()
+            compose.onNodeWithTag("track-picker-automatic").performClick()
+            val third = recreate()
+            compose.runOnIdle {
+                assertNotSame(second, third)
+                assertFalse(C.TRACK_TYPE_TEXT in third.trackSelectionParameters.disabledTrackTypes)
+            }
+            compose.onNodeWithTag("playback-subtitles").performClick()
+            compose.onNodeWithTag("track-picker-automatic").assertIsSelected()
+            compose.onNodeWithTag("track-picker-off").performClick()
+
+            compose.runOnIdle { visible.value = false }
+            compose.waitForIdle()
+            compose.runOnIdle { visible.value = true }
+            val fresh = mountedPlayer()
+            compose.runOnIdle {
+                assertNotSame(third, fresh)
+                assertFalse(C.TRACK_TYPE_TEXT in fresh.trackSelectionParameters.disabledTrackTypes)
+                visible.value = false
                 owner.registry.currentState = Lifecycle.State.CREATED
             }
         }

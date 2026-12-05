@@ -188,6 +188,8 @@ V1 exposes tracks discovered by Media3 from the active media:
 - disable subtitles;
 - preserve Media3/device defaults when the user makes no explicit selection.
 
+Explicit track choices (including subtitle-off and Automatic) survive foreground player recreation and manual retry within the same prepared playback destination. Media3 applies matching track overrides; if an override no longer matches a supported track, the picker displays Automatic fallback. Choices are held in memory only and reset for a new media/account destination.
+
 Track labels prefer language display name, then provider/media label, then a neutral localized fallback. Track metadata is bounded before display and is not persisted in V1.
 
 External subtitle discovery and storage are deferred because catalog items do not yet provide an approved subtitle-source contract. Media3-supported side-loaded WebVTT, TTML, SubRip, and SSA/ASS may be added only after that contract is approved.
