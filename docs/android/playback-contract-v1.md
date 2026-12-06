@@ -249,7 +249,7 @@ The player keeps only the immediately previous successfully started Live provide
 
 - The video surface consumes the available window rather than checking device models.
 - System bars and cutouts remain respected outside intentional full-screen mode.
-- D-pad center toggles or activates the focused control; Back reveals controls first and then exits according to platform conventions.
+- D-pad center toggles or activates the focused control; Back reveals controls first and then exits according to platform conventions. Existing dialog dismissal and requested-orientation restoration take precedence. The explicit on-screen Back action, missing player, and terminal failure keep their direct-exit behavior.
 - Focus is visible and deterministic on play/pause, seek, audio, subtitles, previous channel, retry, and Back.
 - Loading indicators never steal focus.
 - Live playback does not show a misleading resumable seek position when the stream is not seekable.

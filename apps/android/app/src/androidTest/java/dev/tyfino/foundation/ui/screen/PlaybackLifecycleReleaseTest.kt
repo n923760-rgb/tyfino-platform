@@ -21,6 +21,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.ui.PlayerView
 import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.pressBack
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -37,6 +38,7 @@ import dev.tyfino.foundation.xtream.SavedXtreamAccount
 import dev.tyfino.foundation.xtream.XtreamAccountStore
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -320,6 +322,65 @@ class PlaybackLifecycleReleaseTest {
                 visible.value = false
                 owner.registry.currentState = Lifecycle.State.CREATED
             }
+        }
+    }
+
+    @Test
+    fun hardwareBackRevealsHiddenControlsThenExitsPlayback() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        PlaybackFixtureServer(instrumentation.context.assets).use { server ->
+            server.start()
+            val account = SavedXtreamAccount(
+                accountId = "fixture-account",
+                generation = 1L,
+                endpoint = ProviderEndpoint(baseUrl = server.baseUrl(), isCleartext = true),
+                username = "fixture",
+                password = "fixture",
+                cleartextConsent = true,
+            )
+            val accountStore = FixedAccountStore(account)
+            val resumeRepository = MovieResumeRepository(accountStore, EmptyResumeStore)
+            val selection = PlaybackSelection(account.accountId, account.generation, CatalogSection.Live, "42", "m3u8")
+            val channels = PreviousLiveChannelController()
+            val visible = mutableStateOf(true)
+            var exits = 0
+            compose.setContent {
+                MaterialTheme {
+                    if (visible.value) {
+                        PlaybackScreen(selection, accountStore, resumeRepository, channels, {}, {
+                            exits++
+                            visible.value = false
+                        })
+                    }
+                }
+            }
+            compose.waitUntil(10_000) { server.activeSlowStreamCount() > 0 }
+            lateinit var mounted: PlayerView
+            onView(isAssignableFrom(PlayerView::class.java)).check { view, error ->
+                if (error != null) throw error
+                mounted = view as PlayerView
+                checkNotNull(mounted.player)
+                // Stabilize the native controller state, not the playback or Back behavior.
+                mounted.setControllerAnimationEnabled(false)
+                mounted.controllerShowTimeoutMs = 0
+                mounted.hideController()
+                assertFalse(mounted.isControllerFullyVisible)
+            }
+            pressBack()
+            compose.runOnIdle {
+                assertEquals(0, exits)
+                assertTrue(mounted.isControllerFullyVisible)
+                checkNotNull(mounted.player)
+            }
+            pressBack()
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithTag("playback-screen").fetchSemanticsNodes().isEmpty()
+            }
+            compose.runOnIdle {
+                assertEquals(1, exits)
+                assertNull(mounted.player)
+            }
+            compose.waitUntil(5_000) { server.activeSlowStreamCount() == 0 }
         }
     }
 
