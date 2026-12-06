@@ -49,6 +49,7 @@ import dev.tyfino.foundation.playback.SQLiteEpisodeResumeStore
 import dev.tyfino.foundation.playback.SQLiteEpisodeHistoryStore
 import dev.tyfino.foundation.playback.MovieResumeRepository
 import dev.tyfino.foundation.playback.PreviousLiveChannelController
+import dev.tyfino.foundation.playback.PreviousLiveSwitchGate
 import dev.tyfino.foundation.playback.PlaybackSelection
 import dev.tyfino.foundation.playback.SQLiteMovieResumeStore
 import dev.tyfino.foundation.ui.screen.EpisodePlaybackScreen
@@ -476,6 +477,7 @@ private fun LicensedAppShell(
     val navigationType = navigationTypeFor(windowSizeClass)
     val scope = rememberCoroutineScope()
     var playbackSelection by remember { mutableStateOf<PlaybackSelection?>(null) }
+    val previousLiveSwitchGate = remember { PreviousLiveSwitchGate() }
     var seriesSelection by remember { mutableStateOf<SeriesSelection?>(null) }
     var movieSelection by remember { mutableStateOf<MovieSelection?>(null) }
     var episodePlaybackSelection by remember { mutableStateOf<EpisodePlaybackSelection?>(null) }
@@ -578,10 +580,15 @@ private fun LicensedAppShell(
             }
         }
     }
-    val playPreviousLive: (PlaybackSelection) -> Unit = { source ->
-        val request = previousLiveChannelController.beginPrevious(source)
-        if (request != null) {
-            scope.launch {
+    val playPreviousLive: (PlaybackSelection) -> Unit = previous@{ source ->
+        val entry = navController.currentBackStackEntry ?: return@previous
+        if (entry.destination.route != PLAYBACK_ROUTE || playbackSelection !== source ||
+            episodePlaybackSelection != null
+        ) return@previous
+        val request = previousLiveChannelController.beginPrevious(source) ?: return@previous
+        val ticket = previousLiveSwitchGate.begin(entry, source) ?: return@previous
+        scope.launch {
+            try {
                 val target = catalogRepository.cachedItems(
                     section = CatalogSection.Live,
                     providerItemIds = setOf(request.targetProviderItemId),
@@ -589,13 +596,16 @@ private fun LicensedAppShell(
                 val account = accountStore.load()
                 if (
                     target != null &&
-                    playbackSelection == source &&
+                    episodePlaybackSelection == null &&
+                    previousLiveSwitchGate.isCurrent(ticket, navController.currentBackStackEntry, playbackSelection) &&
                     account?.accountId == request.accountId &&
                     account.generation == request.accountGeneration &&
                     previousLiveChannelController.isCurrent(request)
                 ) {
                     playbackSelection = PlaybackSelection.from(account, CatalogSection.Live, target)
                 }
+            } finally {
+                previousLiveSwitchGate.finish(ticket)
             }
         }
     }
