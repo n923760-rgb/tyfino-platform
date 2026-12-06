@@ -236,7 +236,7 @@ The player keeps only the immediately previous successfully started Live provide
 
 - It is not persisted to disk.
 - It is cleared on logout or account replacement.
-- Selecting Previous swaps the current and previous channel, allowing a second press to return.
+- Selecting Previous swaps the current and previous channel, allowing a second press to return. Repeated input during a pending cached lookup is coalesced. A result must still belong to the exact active playback destination and source selection before switching.
 - The target is revalidated against the active Account ID and current catalog before a new secret URI is built.
 - A failed channel start does not overwrite the last successfully playing pair.
 
