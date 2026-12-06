@@ -51,8 +51,35 @@ internal enum class PlaybackAspectMode(@StringRes val label: Int) {
 internal fun rememberPlaybackAspectMode(owner: PlaybackSelection): MutableState<PlaybackAspectMode> =
     remember(owner) { mutableStateOf(PlaybackAspectMode.Fit) }
 
+/** Only the mounted native view handles controller visibility; it never owns the engine. */
+internal class PlaybackControllerHandle {
+    private var view: PlayerView? = null
+
+    fun attach(current: PlayerView) {
+        view = current
+    }
+
+    fun detach(current: PlayerView) {
+        if (view === current) view = null
+    }
+
+    fun revealIfHidden(owner: Player?): Boolean {
+        val current = view ?: return false
+        if (owner == null || current.player !== owner || !current.useController ||
+            current.isControllerFullyVisible
+        ) return false
+        current.showController()
+        return true
+    }
+}
+
 @Composable
-internal fun PlaybackVideoView(player: Player?, mode: PlaybackAspectMode, modifier: Modifier = Modifier) {
+internal fun PlaybackVideoView(
+    player: Player?,
+    mode: PlaybackAspectMode,
+    modifier: Modifier = Modifier,
+    controllerHandle: PlaybackControllerHandle? = null,
+) {
     AndroidView(factory = { context ->
         PlayerView(context).apply {
             setBackgroundColor(Color.BLACK)
@@ -62,12 +89,16 @@ internal fun PlaybackVideoView(player: Player?, mode: PlaybackAspectMode, modifi
         }
     }, update = { view ->
         if (view.player !== player) view.player = player
+        controllerHandle?.attach(view)
         view.resizeMode = when (mode) {
             PlaybackAspectMode.Fit -> AspectRatioFrameLayout.RESIZE_MODE_FIT
             PlaybackAspectMode.Zoom -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             PlaybackAspectMode.Stretch -> AspectRatioFrameLayout.RESIZE_MODE_FILL
         }
-    }, onRelease = { view -> view.player = null }, modifier = modifier)
+    }, onRelease = { view ->
+        controllerHandle?.detach(view)
+        view.player = null
+    }, modifier = modifier)
 }
 
 @Composable

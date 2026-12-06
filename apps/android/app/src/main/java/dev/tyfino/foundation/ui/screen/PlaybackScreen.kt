@@ -343,6 +343,7 @@ private fun PlayerSurface(
     var subtitlesDisabled by remember { mutableStateOf(false) }
     var activeMenu by remember { mutableStateOf<TrackMenu?>(null) }
     var aspectMode by rememberPlaybackAspectMode(selection)
+    val controllerHandle = remember { PlaybackControllerHandle() }
     var epgVisible by remember(selection) { mutableStateOf(false) }
     var epgState by remember(selection) { mutableStateOf<LiveEpgState>(LiveEpgState.Loading) }
     var epgDestination by remember(selection) { mutableStateOf<LiveEpgDestination?>(null) }
@@ -669,6 +670,8 @@ private fun PlayerSurface(
             activeMenu = null
         } else if (landscapeRequested) {
             restoreOrientation()
+        } else if (!exitRequested && playbackFailureMessage == null && controllerHandle.revealIfHidden(player)) {
+            // Keep watching; a subsequent Back with visible controls exits.
         } else {
             requestExit()
         }
@@ -680,7 +683,7 @@ private fun PlayerSurface(
             .background(ComposeColor.Black)
             .testTag("playback-screen"),
     ) {
-        PlaybackVideoView(player, aspectMode, Modifier.fillMaxSize())
+        PlaybackVideoView(player, aspectMode, Modifier.fillMaxSize(), controllerHandle)
         Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
