@@ -13,10 +13,11 @@ internal data class PlaybackHealthSnapshot(
     val audioCodec: String?,
     val bufferedMillis: Long?,
     val droppedVideoBuffers: Int?,
+    val timing: PlaybackHealthTimingSnapshot,
 ) {
     companion object {
         /** Read once on the player's application thread, only at explicit user request. */
-        fun capture(player: ExoPlayer): PlaybackHealthSnapshot {
+        fun capture(player: ExoPlayer, timing: PlaybackHealthTimingSnapshot = PlaybackHealthTimingSnapshot()): PlaybackHealthSnapshot {
             val video = player.videoFormat
             val audio = player.audioFormat
             val counters = player.videoDecoderCounters
@@ -30,6 +31,7 @@ internal data class PlaybackHealthSnapshot(
                 audioMime = audio?.sampleMimeType,
                 bufferedMillis = player.totalBufferedDuration,
                 droppedBuffers = counters?.droppedBufferCount,
+                timing = timing,
             )
         }
 
@@ -42,6 +44,7 @@ internal data class PlaybackHealthSnapshot(
             audioMime: String? = null,
             bufferedMillis: Long? = null,
             droppedBuffers: Int? = null,
+            timing: PlaybackHealthTimingSnapshot = PlaybackHealthTimingSnapshot(),
         ): PlaybackHealthSnapshot = PlaybackHealthSnapshot(
             resolution = if (width != null && height != null && width > 0 && height > 0) width to height else null,
             nominalFrameRate = frameRate?.takeIf { it.isFinite() && it > 0f },
@@ -71,6 +74,7 @@ internal data class PlaybackHealthSnapshot(
             },
             bufferedMillis = bufferedMillis?.takeIf { it >= 0 },
             droppedVideoBuffers = droppedBuffers?.takeIf { it >= 0 },
+            timing = timing,
         )
     }
 }

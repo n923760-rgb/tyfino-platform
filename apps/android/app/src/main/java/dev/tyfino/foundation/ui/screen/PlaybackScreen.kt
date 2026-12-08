@@ -8,6 +8,7 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.net.ConnectivityManager
 import android.net.Network
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -78,6 +79,8 @@ import dev.tyfino.foundation.playback.MovieResumePresentation
 import dev.tyfino.foundation.playback.MovieResumeRepository
 import dev.tyfino.foundation.playback.PreviousLiveChannelController
 import dev.tyfino.foundation.playback.PlaybackHealthSnapshot
+import dev.tyfino.foundation.playback.PlaybackHealthTiming
+import dev.tyfino.foundation.playback.PlaybackHealthTimingSnapshot
 import dev.tyfino.foundation.playback.PlaybackOperationGate
 import dev.tyfino.foundation.playback.PlaybackReferenceFailure
 import dev.tyfino.foundation.playback.PlaybackReferenceResult
@@ -344,6 +347,7 @@ private fun PlayerSurface(
     var subtitlesDisabled by remember { mutableStateOf(false) }
     var activeMenu by remember { mutableStateOf<TrackMenu?>(null) }
     var healthSnapshot by remember(reference) { mutableStateOf<PlaybackHealthSnapshot?>(null) }
+    var healthTiming by remember(reference) { mutableStateOf<PlaybackHealthTiming?>(null) }
     var aspectMode by rememberPlaybackAspectMode(selection)
     var epgVisible by remember(selection) { mutableStateOf(false) }
     var epgState by remember(selection) { mutableStateOf<LiveEpgState>(LiveEpgState.Loading) }
@@ -357,7 +361,9 @@ private fun PlayerSurface(
         if (exitRequested || !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         val account = accountStore.load()
         if (account?.accountId != selection.accountId || account.generation != selection.accountGeneration) return
-        healthSnapshot = PlaybackHealthSnapshot.capture(current)
+        healthSnapshot = PlaybackHealthSnapshot.capture(
+            current, healthTiming?.snapshot(SystemClock.elapsedRealtime()) ?: PlaybackHealthTimingSnapshot(),
+        )
         activeMenu = TrackMenu.Health
     }
 
@@ -502,6 +508,7 @@ private fun PlayerSurface(
             player = null
             activeMenu = null
             healthSnapshot = null
+            healthTiming = null
             audioTracks = emptyList()
             subtitleTracks = emptyList()
             current?.clearMediaItems()
@@ -513,7 +520,10 @@ private fun PlayerSurface(
             releasing = false
             playbackFailureMessage = null
             recoverableLiveError = false
+            val timing = PlaybackHealthTiming(SystemClock.elapsedRealtime())
+            healthTiming = timing
             player = createPlayer(
+                healthTiming = timing,
                 context = context,
                 reference = reference,
                 cleartextConsent = cleartextConsent,
@@ -967,6 +977,7 @@ internal fun TrackPickerContent(
 }
 
 private fun createPlayer(
+    healthTiming: PlaybackHealthTiming,
     context: android.content.Context,
     reference: SecretPlaybackReference,
     cleartextConsent: Boolean,
@@ -985,6 +996,16 @@ private fun createPlayer(
                 object : Player.Listener {
                     private var readyDispatched = false
 
+                    override fun onEvents(player: Player, events: Player.Events) {
+                        healthTiming.observe(
+                            nowMillis = SystemClock.elapsedRealtime(),
+                            playing = player.isPlaying,
+                            buffering = player.playbackState == Player.STATE_BUFFERING,
+                            playIntent = player.playWhenReady &&
+                                player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE,
+                        )
+                    }
+
                     override fun onPlayerError(error: PlaybackException) {
                         onFailure(this@apply, error)
                     }
@@ -995,6 +1016,7 @@ private fun createPlayer(
 
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         if (playbackState == Player.STATE_READY && !readyDispatched) {
+                            healthTiming.firstReady(SystemClock.elapsedRealtime())
                             readyDispatched = true
                             onReady(this@apply, initialPositionMillis, autoPlay)
                         }

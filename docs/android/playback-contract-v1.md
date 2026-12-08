@@ -275,6 +275,8 @@ Exceptions shown to the user or diagnostics must not include a URI, host, path, 
 
 The foreground player exposes an explicit local snapshot and a manual refresh: current video-format resolution, declared frame rate and average video bitrate, allowlisted video/audio codec names, buffered media duration, and current video decoder dropped-buffer count. Unknown values remain unavailable; zero is a valid measured buffer/counter value. Declared metadata is not throughput or measured frame rate, and decoder counters are not a session-wide dropped-frame total. The snapshot is not uploaded, logged, exported, or persisted, and no raw codec metadata or provider identifier is presented. Player release closes the panel and clears the snapshot. Runtime and physical qualification remain pending.
 
+The timing snapshot measures elapsed monotonic time from player creation to the first READY callback (not time to first rendered frame). After first actual playback, it counts intervals in BUFFERING with active, unsuppressed play intent and sums their duration, including an ongoing interval at refresh. Initial loading, paused and suppressed time are excluded; seek-related loading may be counted, so these numbers do not establish network or provider fault. No buffering measurement is available before first playback. Timing is held only in the current player instance and discarded on release.
+
 ## 14. Local persistence
 
 Resume data uses a separate structured Android database abstraction owned only by playback history. All keys begin with Account ID. Replacement and deletion are transactional.
