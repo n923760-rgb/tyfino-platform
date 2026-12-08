@@ -19,17 +19,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import dev.tyfino.foundation.R
-import dev.tyfino.foundation.playback.PlaybackHealthSnapshot
 import dev.tyfino.foundation.ui.components.FocusVisibleButton
 import dev.tyfino.foundation.ui.components.ProductHeader
 import dev.tyfino.foundation.ui.components.rememberInitialFocusRequester
 
 @Composable
 internal fun PlaybackHealthDialog(
-    snapshot: PlaybackHealthSnapshot,
+    report: PlaybackHealthReport,
     onRefresh: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val snapshot = report.snapshot
     Dialog(onDismissRequest = onDismiss) {
         val firstFocus = rememberInitialFocusRequester()
         Surface(
@@ -49,6 +49,18 @@ internal fun PlaybackHealthDialog(
                     stringResource(R.string.playback_health_refresh), onRefresh,
                     Modifier.fillMaxWidth().focusRequester(firstFocus).testTag("playback-health-refresh"),
                 )
+                HealthValue(R.string.playback_health_network, stringResource(report.network.label))
+                Text(
+                    stringResource(R.string.playback_health_guidance),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                report.recommendations().forEach { recommendation ->
+                    Text(
+                        stringResource(recommendation),
+                        modifier = Modifier.testTag("playback-health-advice-$recommendation"),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
                 HealthValue(R.string.playback_health_prepare, snapshot.timing.preparationMillis?.let {
                     stringResource(R.string.playback_health_ms_value, it)
                 })

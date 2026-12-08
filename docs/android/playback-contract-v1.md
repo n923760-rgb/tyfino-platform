@@ -282,6 +282,8 @@ The foreground player exposes an explicit local snapshot and a manual refresh: c
 
 The timing snapshot measures elapsed monotonic time from player creation to the first READY callback (not time to first rendered frame). After first actual playback, it counts intervals in BUFFERING with active, unsuppressed play intent and sums their duration, including an ongoing interval at refresh. Initial loading, paused and suppressed time are excluded; seek-related loading may be counted, so these numbers do not establish network or provider fault. No buffering measurement is available before first playback. Timing is held only in the current player instance and discarded on release.
 
+On explicit diagnostic refresh, sample Android's current default network capabilities without external probes, addresses or provider contacts. Internet validation does not prove provider reachability; a nonvalidated network does not rule out local streams. Reuse the existing safe, numeric Media3 error mapping for the current player error. If no current error exists, observed buffering or dropped video buffers may prompt conditional troubleshooting checks, never a guaranteed attribution. Unavailable measurements do not imply good health. The diagnostic panel is also accessible from terminal player failures while the same player/account still owns the destination; pre-player/account failures do not expose a stale panel. No automatic retry, connection, quality or buffer policy changes are made.
+
 ## 14. Local persistence
 
 Resume data uses a separate structured Android database abstraction owned only by playback history. All keys begin with Account ID. Replacement and deletion are transactional.

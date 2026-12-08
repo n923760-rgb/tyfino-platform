@@ -352,7 +352,7 @@ private fun PlayerSurface(
     var subtitleAutomatic by remember { mutableStateOf(true) }
     var subtitlesDisabled by remember { mutableStateOf(false) }
     var activeMenu by remember { mutableStateOf<TrackMenu?>(null) }
-    var healthSnapshot by remember(reference) { mutableStateOf<PlaybackHealthSnapshot?>(null) }
+    var healthReport by remember(reference) { mutableStateOf<PlaybackHealthReport?>(null) }
     var healthTiming by remember(reference) { mutableStateOf<PlaybackHealthTiming?>(null) }
     var aspectMode by rememberPlaybackAspectMode(selection)
     val controllerHandle = remember { PlaybackControllerHandle() }
@@ -368,8 +368,12 @@ private fun PlayerSurface(
         if (exitRequested || !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
         val account = accountStore.load()
         if (account?.accountId != selection.accountId || account.generation != selection.accountGeneration) return
-        healthSnapshot = PlaybackHealthSnapshot.capture(
-            current, healthTiming?.snapshot(SystemClock.elapsedRealtime()) ?: PlaybackHealthTimingSnapshot(),
+        healthReport = PlaybackHealthReport(
+            snapshot = PlaybackHealthSnapshot.capture(
+                current, healthTiming?.snapshot(SystemClock.elapsedRealtime()) ?: PlaybackHealthTimingSnapshot(),
+            ),
+            network = PlaybackHealthNetwork.capture(context),
+            failureMessage = current.playerError?.errorCode?.let(::terminalPlaybackErrorMessage),
         )
         activeMenu = TrackMenu.Health
     }
@@ -520,7 +524,7 @@ private fun PlayerSurface(
             player = null
             progressPlayer = null
             activeMenu = null
-            healthSnapshot = null
+            healthReport = null
             healthTiming = null
             audioTracks = emptyList()
             subtitleTracks = emptyList()
@@ -844,6 +848,9 @@ private fun PlayerSurface(
                 },
                 onBack = ::requestExit,
                 modifier = Modifier.align(Alignment.Center),
+                onHealth = if (player != null && message != R.string.playback_error_account) {
+                    ::refreshHealth
+                } else null,
             )
         }
     }
@@ -862,10 +869,10 @@ private fun PlayerSurface(
     }
 
     when (activeMenu) {
-        TrackMenu.Health -> healthSnapshot?.let { snapshot ->
-            PlaybackHealthDialog(snapshot, ::refreshHealth) {
+        TrackMenu.Health -> healthReport?.let { report ->
+            PlaybackHealthDialog(report, ::refreshHealth) {
                 activeMenu = null
-                healthSnapshot = null
+                healthReport = null
             }
         }
         TrackMenu.Picture -> PlaybackAspectDialog(aspectMode,
@@ -1174,10 +1181,11 @@ private fun PlaybackFailure(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onHealth: (() -> Unit)? = null,
 ) {
     BackHandler(onBack = onBack)
     ProductPanel(
-        modifier = modifier.padding(16.dp).widthIn(max = 520.dp),
+        modifier = modifier.padding(16.dp).widthIn(max = 520.dp).verticalScroll(rememberScrollState()),
     ) {
         ProductHeader(
             title = stringResource(R.string.product_player_recovery),
@@ -1192,6 +1200,13 @@ private fun PlaybackFailure(
             label = stringResource(R.string.playback_retry),
             onClick = onRetry,
         )
+        if (onHealth != null) {
+            FocusVisibleButton(
+                label = stringResource(R.string.playback_health_title),
+                onClick = onHealth,
+                modifier = Modifier.testTag("playback-failure-health"),
+            )
+        }
         FocusVisibleButton(
             label = stringResource(R.string.playback_back),
             onClick = onBack,
