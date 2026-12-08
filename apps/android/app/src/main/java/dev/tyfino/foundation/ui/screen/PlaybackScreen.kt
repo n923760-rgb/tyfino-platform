@@ -78,6 +78,7 @@ import dev.tyfino.foundation.playback.MovieResumeLoadResult
 import dev.tyfino.foundation.playback.MovieResumePresentation
 import dev.tyfino.foundation.playback.MovieResumeRepository
 import dev.tyfino.foundation.playback.PreviousLiveChannelController
+import dev.tyfino.foundation.playback.PlaybackHealthSnapshot
 import dev.tyfino.foundation.playback.PlaybackOperationGate
 import dev.tyfino.foundation.playback.PlaybackReferenceFailure
 import dev.tyfino.foundation.playback.PlaybackReferenceResult
@@ -348,6 +349,7 @@ private fun PlayerSurface(
     var subtitleAutomatic by remember { mutableStateOf(true) }
     var subtitlesDisabled by remember { mutableStateOf(false) }
     var activeMenu by remember { mutableStateOf<TrackMenu?>(null) }
+    var healthSnapshot by remember(reference) { mutableStateOf<PlaybackHealthSnapshot?>(null) }
     var aspectMode by rememberPlaybackAspectMode(selection)
     val controllerHandle = remember { PlaybackControllerHandle() }
     var epgVisible by remember(selection) { mutableStateOf(false) }
@@ -356,6 +358,15 @@ private fun PlayerSurface(
     var startPositionMillis by remember(reference) { mutableStateOf(resumePositionMillis) }
     var returnedFromBackground by remember(reference) { mutableStateOf(false) }
     var exitRequested by remember(reference) { mutableStateOf(false) }
+
+    fun refreshHealth() {
+        val current = player ?: return
+        if (exitRequested || !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        val account = accountStore.load()
+        if (account?.accountId != selection.accountId || account.generation != selection.accountGeneration) return
+        healthSnapshot = PlaybackHealthSnapshot.capture(current)
+        activeMenu = TrackMenu.Health
+    }
 
     fun restoreOrientation() {
         if (landscapeRequested) {
@@ -503,6 +514,7 @@ private fun PlayerSurface(
             player = null
             progressPlayer = null
             activeMenu = null
+            healthSnapshot = null
             audioTracks = emptyList()
             subtitleTracks = emptyList()
             current?.clearMediaItems()
@@ -802,6 +814,12 @@ private fun PlayerSurface(
                     modifier = Modifier.testTag("playback-subtitles"),
                 )
                 PlaybackAspectAction(aspectMode) { activeMenu = TrackMenu.Picture }
+                FocusIconButton(
+                    icon = R.drawable.ic_player_health,
+                    description = stringResource(R.string.playback_health_title),
+                    onClick = ::refreshHealth,
+                    modifier = Modifier.testTag("playback-health"),
+                )
             }
         }
         if (player == null && playbackFailureMessage == null) {
@@ -834,6 +852,12 @@ private fun PlayerSurface(
     }
 
     when (activeMenu) {
+        TrackMenu.Health -> healthSnapshot?.let { snapshot ->
+            PlaybackHealthDialog(snapshot, ::refreshHealth) {
+                activeMenu = null
+                healthSnapshot = null
+            }
+        }
         TrackMenu.Picture -> PlaybackAspectDialog(aspectMode,
             onSelect = { aspectMode = it; activeMenu = null },
             onDismiss = { activeMenu = null })
@@ -1092,6 +1116,7 @@ private enum class TrackMenu {
     Audio,
     Subtitles,
     Picture,
+    Health,
 }
 
 @Composable

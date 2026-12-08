@@ -276,6 +276,10 @@ The UI maps detailed causes to bounded credential-free categories:
 
 Exceptions shown to the user or diagnostics must not include a URI, host, path, query, username, password, redirect target, response body, or manifest excerpt.
 
+### 13.1 Playback diagnostics (TYFINO Health)
+
+The foreground player exposes an explicit local snapshot and a manual refresh: current video-format resolution, declared frame rate and average video bitrate, allowlisted video/audio codec names, buffered media duration, and current video decoder dropped-buffer count. Unknown values remain unavailable; zero is a valid measured buffer/counter value. Declared metadata is not throughput or measured frame rate, and decoder counters are not a session-wide dropped-frame total. The snapshot is not uploaded, logged, exported, or persisted, and no raw codec metadata or provider identifier is presented. Player release closes the panel and clears the snapshot. Runtime and physical qualification remain pending.
+
 ## 14. Local persistence
 
 Resume data uses a separate structured Android database abstraction owned only by playback history. All keys begin with Account ID. Replacement and deletion are transactional.

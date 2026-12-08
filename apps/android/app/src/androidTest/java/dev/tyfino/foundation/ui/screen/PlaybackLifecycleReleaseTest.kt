@@ -385,6 +385,70 @@ class PlaybackLifecycleReleaseTest {
     }
 
     @Test
+    fun healthPanelReadsCurrentVideoAndClosesWhenPlayerIsReleased() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        PlaybackFixtureServer(instrumentation.context.assets).use { server ->
+            server.start()
+            val account = SavedXtreamAccount(
+                accountId = "fixture-account",
+                generation = 1L,
+                endpoint = ProviderEndpoint(baseUrl = server.baseUrl(), isCleartext = true),
+                username = "fixture",
+                password = "fixture",
+                cleartextConsent = true,
+            )
+            val accountStore = FixedAccountStore(account)
+            val resumeRepository = MovieResumeRepository(accountStore, EmptyResumeStore)
+            val selection = PlaybackSelection(account.accountId, account.generation, CatalogSection.Live, "43", "m3u8")
+            val channels = PreviousLiveChannelController()
+            val owner = object : LifecycleOwner {
+                val registry = LifecycleRegistry(this)
+                override val lifecycle: Lifecycle get() = registry
+            }
+            compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+            compose.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    MaterialTheme {
+                        PlaybackScreen(selection, accountStore, resumeRepository, channels, {}, {})
+                    }
+                }
+            }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("playback-screen").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.runOnIdle {
+                owner.registry.currentState = Lifecycle.State.STARTED
+                owner.registry.currentState = Lifecycle.State.CREATED
+                owner.registry.currentState = Lifecycle.State.STARTED
+            }
+            lateinit var player: Player
+            onView(isAssignableFrom(PlayerView::class.java)).check { view, error ->
+                if (error != null) throw error
+                player = checkNotNull((view as PlayerView).player)
+            }
+            compose.waitUntil(15_000) {
+                var ready = false
+                instrumentation.runOnMainSync { ready = player.playbackState == Player.STATE_READY }
+                ready
+            }
+            compose.onNodeWithTag("playback-health").performClick()
+            compose.onNodeWithTag("playback-health-dialog").assertExists()
+            compose.onNodeWithText("H.264 / AVC").assertExists()
+            val expected = instrumentation.targetContext.getString(R.string.playback_health_resolution_value, 96, 54)
+            compose.onNodeWithText(expected).assertExists()
+            compose.onNodeWithTag("playback-health-refresh").performClick()
+            compose.onNodeWithText("H.264 / AVC").assertExists()
+            compose.runOnIdle {
+                assertFalse(player.playWhenReady)
+                owner.registry.currentState = Lifecycle.State.CREATED
+            }
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithTag("playback-health-dialog").fetchSemanticsNodes().isEmpty()
+            }
+        }
+    }
+
+    @Test
     fun pausedLivePlayerDoesNotReplacePreviousChannelUntilPlaying() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         PlaybackFixtureServer(instrumentation.context.assets).use { server ->
