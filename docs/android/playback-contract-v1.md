@@ -284,6 +284,10 @@ The timing snapshot measures elapsed monotonic time from player creation to the 
 
 On explicit diagnostic refresh, sample Android's current default network capabilities without external probes, addresses or provider contacts. Internet validation does not prove provider reachability; a nonvalidated network does not rule out local streams. Reuse the existing safe, numeric Media3 error mapping for the current player error. If no current error exists, observed buffering or dropped video buffers may prompt conditional troubleshooting checks, never a guaranteed attribution. Unavailable measurements do not imply good health. The diagnostic panel is also accessible from terminal player failures while the same player/account still owns the destination; pre-player/account failures do not expose a stale panel. No automatic retry, connection, quality or buffer policy changes are made.
 
+### 13.2 Playback buffer modes (TYFINO Flow)
+
+A device-local non-secret preference applies on the next player creation, not by interrupting an existing player. Automatic preserves the previous exact live/low-RAM and VOD load-control parameters. Fast Start requests a 1 s initial playback buffer while leaving the rest of the policy unchanged. Stable increases startup and post-rebuffer readiness thresholds but retains the same min/max duration and byte targets. Low Memory requests 8–16 s duration targets, an 8 MiB target, and size priority rather than time priority. Media3 targets are not absolute process-memory limits or latency guarantees. All choices use the existing single-player lifecycle, decoder fallback, transport and retry policies. No additional connections, bandwidth caps, or automatic quality changes are introduced. Balanced and Low Bandwidth remain deferred until distinct behavior is justified and qualified. Physical playback, memory, and timing evidence is required before commercial qualification.
+
 ## 14. Local persistence
 
 Resume data uses a separate structured Android database abstraction owned only by playback history. All keys begin with Account ID. Replacement and deletion are transactional.

@@ -66,6 +66,16 @@
     <string name="playback_restore_orientation">العودة للعرض المعتاد</string>
     <string name="settings_title">الإعدادات</string>
     <string name="settings_accounts_title">الحسابات</string>
+    <string name="settings_flow_title">التخزين المؤقت للتشغيل</string>
+    <string name="settings_flow_description">TYFINO Flow — يُطبّق عند إنشاء مشغّل جديد. تعتمد النتيجة على البث والجهاز.</string>
+    <string name="settings_flow_automatic">تلقائي (موصى به)</string>
+    <string name="settings_flow_fast">بدء سريع</string>
+    <string name="settings_flow_stable">استقرار أعلى</string>
+    <string name="settings_flow_low_memory">ذاكرة منخفضة</string>
+    <string name="settings_flow_automatic_detail">يحافظ على سياسة التخزين الأصلية للبث المباشر والأجهزة قليلة الذاكرة، مع مدد أطول للفيديو الآخر.</string>
+    <string name="settings_flow_fast_detail">يطلب بدء التشغيل بتحميل أولي أقصر. قد يزيد ذلك الانقطاعات عند بطء الاتصال.</string>
+    <string name="settings_flow_stable_detail">ينتظر مدة تحميل أطول قبل البدء والاستئناف. قد يستغرق وقتًا أطول ولا يمنع جميع الانقطاعات.</string>
+    <string name="settings_flow_low_memory_detail">يستخدم مدد تحميل أقصر وهدف ذاكرة أصغر. ليس حدًا صارمًا للذاكرة وقد تزيد الانقطاعات.</string>
     <string name="settings_user_agent_title">توافق المزوّد</string>
     <string name="settings_user_agent_description">اختر معرّف التطبيق المرسل إلى مزوّد IPTV. يسري التغيير على الطلبات الجديدة وجلسة التشغيل التالية.</string>
     <string name="settings_user_agent_tyfino">TYFINO (الافتراضي)</string>

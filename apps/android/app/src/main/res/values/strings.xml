@@ -66,6 +66,16 @@
     <string name="playback_restore_orientation">Return to normal view</string>
     <string name="settings_title">Settings</string>
     <string name="settings_accounts_title">Accounts</string>
+    <string name="settings_flow_title">Playback buffering</string>
+    <string name="settings_flow_description">TYFINO Flow — applies when a new player is created. Results depend on the stream and your device.</string>
+    <string name="settings_flow_automatic">Automatic (recommended)</string>
+    <string name="settings_flow_fast">Fast start</string>
+    <string name="settings_flow_stable">Stable</string>
+    <string name="settings_flow_low_memory">Low memory</string>
+    <string name="settings_flow_automatic_detail">Keeps the original buffering policy for live TV and low-memory devices, with longer buffering targets for other video.</string>
+    <string name="settings_flow_fast_detail">Requests playback with a shorter initial buffer. This may increase interruptions on slow connections.</string>
+    <string name="settings_flow_stable_detail">Waits for more buffered media before starting and resuming. This may take longer; interruptions are still possible.</string>
+    <string name="settings_flow_low_memory_detail">Uses shorter buffer durations and a smaller memory target. This is not a hard memory limit; interruptions may increase.</string>
     <string name="settings_user_agent_title">Provider compatibility</string>
     <string name="settings_user_agent_description">Choose the User-Agent sent to your IPTV provider. A change applies to new requests and the next playback session.</string>
     <string name="settings_user_agent_tyfino">TYFINO (default)</string>
