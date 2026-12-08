@@ -9,6 +9,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
@@ -106,6 +107,58 @@ class PlaybackLifecycleReleaseTest {
     }
 
     @Test
+    fun terminalProviderErrorOffersHealthGuidanceWithoutStartingAnotherPlayer() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        PlaybackFixtureServer(instrumentation.context.assets).use { server ->
+            server.start()
+            val account = SavedXtreamAccount(
+                accountId = "fixture-account",
+                generation = 1L,
+                endpoint = ProviderEndpoint(baseUrl = server.baseUrl(), isCleartext = true),
+                username = "fixture",
+                password = "fixture",
+                cleartextConsent = true,
+            )
+            val accountStore = FixedAccountStore(account)
+            val resumeRepository = MovieResumeRepository(accountStore, EmptyResumeStore)
+            // The synthetic server returns HTTP 404 for this absent movie.
+            val selection = PlaybackSelection(account.accountId, account.generation, CatalogSection.Movies, "99999", "mp4")
+            val owner = object : LifecycleOwner {
+                val registry = LifecycleRegistry(this)
+                override val lifecycle: Lifecycle get() = registry
+            }
+            compose.runOnIdle { owner.registry.currentState = Lifecycle.State.STARTED }
+            compose.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    MaterialTheme {
+                        PlaybackScreen(selection, accountStore, resumeRepository, PreviousLiveChannelController(), {}, {})
+                    }
+                }
+            }
+            try {
+                compose.waitUntil(20_000) {
+                    compose.onAllNodesWithTag("playback-failure-health").fetchSemanticsNodes().isNotEmpty()
+                }
+                lateinit var failedPlayer: Player
+                onView(isAssignableFrom(PlayerView::class.java)).check { view, error ->
+                    if (error != null) throw error
+                    failedPlayer = checkNotNull((view as PlayerView).player)
+                }
+                compose.onNodeWithTag("playback-failure-health").performScrollTo().performClick()
+                compose.onNodeWithTag("playback-health-dialog").assertExists()
+                compose.onNodeWithTag("playback-health-advice-${R.string.playback_error_provider}").assertExists()
+                compose.onNodeWithTag("playback-health-close").performScrollTo().performClick()
+                onView(isAssignableFrom(PlayerView::class.java)).check { view, error ->
+                    if (error != null) throw error
+                    assertEquals(failedPlayer, (view as PlayerView).player)
+                }
+            } finally {
+                compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+            }
+        }
+    }
+
+    @Test
     fun healthPanelReadsCurrentVideoAndClosesWhenPlayerIsReleased() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         PlaybackFixtureServer(instrumentation.context.assets).use { server ->
@@ -154,6 +207,8 @@ class PlaybackLifecycleReleaseTest {
             }
             compose.onNodeWithTag("playback-health").performClick()
             compose.onNodeWithTag("playback-health-dialog").assertExists()
+            compose.onNodeWithText(instrumentation.targetContext.getString(R.string.playback_health_network)).assertExists()
+            compose.onNodeWithText(instrumentation.targetContext.getString(R.string.playback_health_guidance)).assertExists()
             compose.onNodeWithText("H.264 / AVC").assertExists()
             val expected = instrumentation.targetContext.getString(R.string.playback_health_resolution_value, 96, 54)
             compose.onNodeWithText(expected).assertExists()

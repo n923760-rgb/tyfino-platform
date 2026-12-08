@@ -182,6 +182,15 @@
     <string name="playback_health_prepare">مدة التجهيز الأول (حتى الجاهزية)</string>
     <string name="playback_health_rebuffer_count">عدد فترات التحميل بعد بدء التشغيل</string>
     <string name="playback_health_rebuffer_duration">إجمالي مدة التحميل بعد بدء التشغيل</string>
+    <string name="playback_health_network">حالة الشبكة الافتراضية</string>
+    <string name="playback_health_network_none">لا توجد شبكة افتراضية بحسب النظام</string>
+    <string name="playback_health_network_unvalidated">لم يُؤكّد اتصال الإنترنت</string>
+    <string name="playback_health_network_validated">تحقّق Android من اتصال الإنترنت</string>
+    <string name="playback_health_guidance">الفحوصات المقترحة</string>
+    <string name="playback_health_advice_connection">تحقق من اتصالك إذا كان البث يحتاج إلى الإنترنت. قد يعمل مزوّد محلي حتى دون تحقق اتصال الإنترنت.</string>
+    <string name="playback_health_advice_buffering">رُصد تحميل بعد بدء التشغيل. إذا تكرر دون انتقال يدوي، جرّب بثًا آخر مصرحًا به وتحقق من اتصالك.</string>
+    <string name="playback_health_advice_decoder">رُصد فقد في مخازن الفيديو. إذا لاحظت تقطّع الصورة، جرّب بثًا بجودة أقل أو أوقف تطبيقات الوسائط الأخرى.</string>
+    <string name="playback_health_advice_no_signal">لا تشير هذه اللقطة إلى إجراء تصحيحي محدد. هذا لا يؤكد إمكانية الوصول للمزوّد ولا يضمن استمرار التشغيل دون انقطاع.</string>
     <string name="playback_health_refresh">تحديث القياسات</string>
     <string name="playback_health_resolution">دقة صيغة الفيديو</string>
     <string name="playback_health_resolution_value">%1$d × %2$d</string>
