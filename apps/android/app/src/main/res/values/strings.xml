@@ -179,7 +179,10 @@
     <string name="playback_off">Off</string>
     <string name="playback_health_title">Playback diagnostics</string>
     <string name="playback_health_eyebrow">TYFINO Health</string>
-    <string name="playback_health_note">Local snapshot. Frame rate and bitrate are declared by the media, not measured network speed. Dropped buffers count only the current video decoder. Refresh to sample again.</string>
+    <string name="playback_health_note">Local snapshot. Frame rate and bitrate are declared by the media, not measured network speed. Dropped buffers count only the current video decoder. Refresh to sample again. Timing is per player instance. Preparation ends at first ready, not first displayed frame. Later buffering excludes pauses and suppressed playback but may include seeking.</string>
+    <string name="playback_health_prepare">Initial preparation (first ready)</string>
+    <string name="playback_health_rebuffer_count">Buffering intervals after playback started</string>
+    <string name="playback_health_rebuffer_duration">Total time buffering after playback started</string>
     <string name="playback_health_refresh">Refresh measurements</string>
     <string name="playback_health_resolution">Video format resolution</string>
     <string name="playback_health_resolution_value">%1$d × %2$d</string>

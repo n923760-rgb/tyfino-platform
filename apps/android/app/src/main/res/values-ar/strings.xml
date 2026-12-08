@@ -179,7 +179,10 @@
     <string name="playback_off">إيقاف</string>
     <string name="playback_health_title">تشخيص التشغيل</string>
     <string name="playback_health_eyebrow">TYFINO Health</string>
-    <string name="playback_health_note">لقطة محلية للقياسات. معدل الإطارات ومعدل البت من بيانات الوسائط وليسا قياسًا لسرعة الشبكة. العداد يخص مخازن الفيديو التي أسقطها مفكك الترميز الحالي. حدّث القياسات لأخذ لقطة جديدة.</string>
+    <string name="playback_health_note">لقطة محلية للقياسات. معدل الإطارات ومعدل البت من بيانات الوسائط وليسا قياسًا لسرعة الشبكة. العداد يخص مخازن الفيديو التي أسقطها مفكك الترميز الحالي. حدّث القياسات لأخذ لقطة جديدة. القياسات لكل مثيل مشغل. ينتهي التجهيز عند الجاهزية الأولى وليس عرض الإطار الأول. لا يشمل التحميل اللاحق الإيقاف المؤقت أو تعليق التشغيل ولكنه قد يشمل الانتقال اليدوي.</string>
+    <string name="playback_health_prepare">مدة التجهيز الأول (حتى الجاهزية)</string>
+    <string name="playback_health_rebuffer_count">عدد فترات التحميل بعد بدء التشغيل</string>
+    <string name="playback_health_rebuffer_duration">إجمالي مدة التحميل بعد بدء التشغيل</string>
     <string name="playback_health_refresh">تحديث القياسات</string>
     <string name="playback_health_resolution">دقة صيغة الفيديو</string>
     <string name="playback_health_resolution_value">%1$d × %2$d</string>

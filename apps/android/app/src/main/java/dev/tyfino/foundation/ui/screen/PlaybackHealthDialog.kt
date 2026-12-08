@@ -49,6 +49,15 @@ internal fun PlaybackHealthDialog(
                     stringResource(R.string.playback_health_refresh), onRefresh,
                     Modifier.fillMaxWidth().focusRequester(firstFocus).testTag("playback-health-refresh"),
                 )
+                HealthValue(R.string.playback_health_prepare, snapshot.timing.preparationMillis?.let {
+                    stringResource(R.string.playback_health_ms_value, it)
+                })
+                HealthValue(R.string.playback_health_rebuffer_count, snapshot.timing.rebufferCount?.let {
+                    stringResource(R.string.playback_health_count_value, it)
+                })
+                HealthValue(R.string.playback_health_rebuffer_duration, snapshot.timing.rebufferMillis?.let {
+                    stringResource(R.string.playback_health_ms_value, it)
+                })
                 HealthValue(R.string.playback_health_resolution, snapshot.resolution?.let {
                     stringResource(R.string.playback_health_resolution_value, it.first, it.second)
                 })
