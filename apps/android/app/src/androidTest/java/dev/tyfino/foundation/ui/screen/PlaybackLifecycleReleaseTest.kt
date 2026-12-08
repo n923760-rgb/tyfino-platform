@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithText
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -18,6 +20,7 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.matcher.ViewMatchers.isAssignableFrom
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.tyfino.foundation.R
 import dev.tyfino.foundation.playback.MovieResumeRecord
 import dev.tyfino.foundation.playback.MovieResumeRepository
 import dev.tyfino.foundation.playback.MovieResumeStore
@@ -99,6 +102,70 @@ class PlaybackLifecycleReleaseTest {
             }
         } finally {
             server.close()
+        }
+    }
+
+    @Test
+    fun healthPanelReadsCurrentVideoAndClosesWhenPlayerIsReleased() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        PlaybackFixtureServer(instrumentation.context.assets).use { server ->
+            server.start()
+            val account = SavedXtreamAccount(
+                accountId = "fixture-account",
+                generation = 1L,
+                endpoint = ProviderEndpoint(baseUrl = server.baseUrl(), isCleartext = true),
+                username = "fixture",
+                password = "fixture",
+                cleartextConsent = true,
+            )
+            val accountStore = FixedAccountStore(account)
+            val resumeRepository = MovieResumeRepository(accountStore, EmptyResumeStore)
+            val selection = PlaybackSelection(account.accountId, account.generation, CatalogSection.Live, "43", "m3u8")
+            val channels = PreviousLiveChannelController()
+            val owner = object : LifecycleOwner {
+                val registry = LifecycleRegistry(this)
+                override val lifecycle: Lifecycle get() = registry
+            }
+            compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
+            compose.setContent {
+                CompositionLocalProvider(LocalLifecycleOwner provides owner) {
+                    MaterialTheme {
+                        PlaybackScreen(selection, accountStore, resumeRepository, channels, {}, {})
+                    }
+                }
+            }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("playback-screen").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.runOnIdle {
+                owner.registry.currentState = Lifecycle.State.STARTED
+                owner.registry.currentState = Lifecycle.State.CREATED
+                owner.registry.currentState = Lifecycle.State.STARTED
+            }
+            lateinit var player: Player
+            onView(isAssignableFrom(PlayerView::class.java)).check { view, error ->
+                if (error != null) throw error
+                player = checkNotNull((view as PlayerView).player)
+            }
+            compose.waitUntil(15_000) {
+                var ready = false
+                instrumentation.runOnMainSync { ready = player.playbackState == Player.STATE_READY }
+                ready
+            }
+            compose.onNodeWithTag("playback-health").performClick()
+            compose.onNodeWithTag("playback-health-dialog").assertExists()
+            compose.onNodeWithText("H.264 / AVC").assertExists()
+            val expected = instrumentation.targetContext.getString(R.string.playback_health_resolution_value, 96, 54)
+            compose.onNodeWithText(expected).assertExists()
+            compose.onNodeWithTag("playback-health-refresh").performClick()
+            compose.onNodeWithText("H.264 / AVC").assertExists()
+            compose.runOnIdle {
+                assertFalse(player.playWhenReady)
+                owner.registry.currentState = Lifecycle.State.CREATED
+            }
+            compose.waitUntil(5_000) {
+                compose.onAllNodesWithTag("playback-health-dialog").fetchSemanticsNodes().isEmpty()
+            }
         }
     }
 
