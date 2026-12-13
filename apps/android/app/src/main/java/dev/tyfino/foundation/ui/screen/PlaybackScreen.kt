@@ -480,10 +480,17 @@ private fun PlayerSurface(
         var liveRetryAttempts = 0
         var retryJob: Job? = null
         var recoverableLiveError = false
-        fun releasePlayer() {
+        fun cancelPendingRetry() {
             retryJob?.cancel()
             retryJob = null
             recoverableLiveError = false
+        }
+        fun ownsPlayer(current: ExoPlayer): Boolean =
+            player === current && !releasing && !exitRequested &&
+                lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+        fun releasePlayer() {
+            cancelPendingRetry()
             val current = player
             val progress = snapshot(current)
             progress?.let { startPositionMillis = it.positionMillis }
@@ -540,7 +547,9 @@ private fun PlayerSurface(
                         scope.launch { catalogHistoryRepository.recordStarted(selection) }
                     }
                 },
-                onFailure = { current, error ->
+                onFailure = failure@{ current, error ->
+                    if (!ownsPlayer(current)) return@failure
+                    cancelPendingRetry()
                     val retryDelay = if (selection.section == CatalogSection.Live) {
                         liveRetryDelayMillis(error.errorCode, liveRetryAttempts)
                     } else null
@@ -550,12 +559,9 @@ private fun PlayerSurface(
                     } else {
                         recoverableLiveError = true
                         liveRetryAttempts++
-                        retryJob?.cancel()
                         retryJob = scope.launch {
                             delay(retryDelay)
-                            if (player !== current || exitRequested ||
-                                !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-                            ) return@launch
+                            if (!ownsPlayer(current) || !recoverableLiveError) return@launch
                             val account = accountStore.load()
                             if (account?.accountId != selection.accountId ||
                                 account.generation != selection.accountGeneration
@@ -583,21 +589,16 @@ private fun PlayerSurface(
             override fun onAvailable(network: Network) {
                 scope.launch {
                     val current = player ?: return@launch
-                    if (!recoverableLiveError || retryJob?.isActive != true || releasing || exitRequested ||
-                        !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-                    ) return@launch
+                    if (!recoverableLiveError || retryJob?.isActive != true || !ownsPlayer(current)) return@launch
                     val account = accountStore.load()
                     if (account?.accountId != selection.accountId ||
                         account.generation != selection.accountGeneration
                     ) {
-                        retryJob?.cancel()
-                        recoverableLiveError = false
+                        cancelPendingRetry()
                         playbackFailureMessage = R.string.playback_error_account
                         return@launch
                     }
-                    retryJob?.cancel()
-                    retryJob = null
-                    recoverableLiveError = false
+                    cancelPendingRetry()
                     current.seekToDefaultPosition()
                     current.prepare()
                 }
