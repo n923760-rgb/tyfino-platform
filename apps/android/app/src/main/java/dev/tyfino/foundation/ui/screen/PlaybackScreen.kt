@@ -343,6 +343,7 @@ private fun PlayerSurface(
     var subtitlesDisabled by remember { mutableStateOf(false) }
     var activeMenu by remember { mutableStateOf<TrackMenu?>(null) }
     var aspectMode by rememberPlaybackAspectMode(selection)
+    var qualityMode by remember(selection) { mutableStateOf(PlaybackQualityMode.Automatic) }
     var epgVisible by remember(selection) { mutableStateOf(false) }
     var epgState by remember(selection) { mutableStateOf<LiveEpgState>(LiveEpgState.Loading) }
     var epgDestination by remember(selection) { mutableStateOf<LiveEpgDestination?>(null) }
@@ -514,6 +515,7 @@ private fun PlayerSurface(
                 cleartextConsent = cleartextConsent,
                 section = selection.section,
                 initialPositionMillis = startPositionMillis,
+                qualityMode = qualityMode,
                 autoPlay = !returnedFromBackground,
                 onReady = { current, position, autoPlay ->
                     val account = accountStore.load()
@@ -757,6 +759,7 @@ private fun PlayerSurface(
                     modifier = Modifier.testTag("playback-subtitles"),
                 )
                 PlaybackAspectAction(aspectMode) { activeMenu = TrackMenu.Picture }
+                PlaybackQualityAction(qualityMode) { activeMenu = TrackMenu.Quality }
             }
         }
         if (player == null && playbackFailureMessage == null) {
@@ -786,6 +789,22 @@ private fun PlayerSurface(
     }
 
     when (activeMenu) {
+        TrackMenu.Quality -> PlaybackQualityDialog(
+            mode = qualityMode,
+            onSelect = { mode ->
+                val current = player
+                val account = accountStore.load()
+                if (current != null && !exitRequested &&
+                    account?.accountId == selection.accountId &&
+                    account.generation == selection.accountGeneration
+                ) {
+                    current.trackSelectionParameters = mode.applyTo(current.trackSelectionParameters)
+                    qualityMode = mode
+                }
+                activeMenu = null
+            },
+            onDismiss = { activeMenu = null },
+        )
         TrackMenu.Picture -> PlaybackAspectDialog(aspectMode,
             onSelect = { aspectMode = it; activeMenu = null },
             onDismiss = { activeMenu = null })
@@ -949,6 +968,7 @@ private fun createPlayer(
     cleartextConsent: Boolean,
     section: CatalogSection,
     initialPositionMillis: Long,
+    qualityMode: PlaybackQualityMode,
     autoPlay: Boolean,
     onReady: (ExoPlayer, Long, Boolean) -> Unit,
     onPause: (ExoPlayer) -> Unit,
@@ -986,6 +1006,7 @@ private fun createPlayer(
                     }
                 },
             )
+            trackSelectionParameters = qualityMode.applyTo(trackSelectionParameters)
             setMediaItem(MediaItem.fromUri(reference.uri.toASCIIString()))
             playWhenReady = false
             prepare()
@@ -1045,6 +1066,7 @@ private enum class TrackMenu {
     Audio,
     Subtitles,
     Picture,
+    Quality,
 }
 
 @Composable

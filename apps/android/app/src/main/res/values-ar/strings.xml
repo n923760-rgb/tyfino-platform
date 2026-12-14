@@ -270,4 +270,7 @@
     <string name="product_show_password">إظهار كلمة المرور</string>
     <string name="product_hide_password">إخفاء كلمة المرور</string>
     <string name="catalog_clear_search">مسح البحث</string>
+    <string name="playback_quality">جودة الفيديو</string>
+    <string name="playback_data_saver">توفير البيانات</string>
+    <string name="playback_quality_explanation">يفضّل مسارات فيديو بمعدل لا يتجاوز 1.5 ميغابت/ث عند توفرها. قد لا تتغير جودة البث الثابت.</string>
 </resources>
