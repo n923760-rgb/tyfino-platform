@@ -94,3 +94,26 @@ internal class PreviousLiveChannelController {
         const val MAX_PROVIDER_ID_CODE_POINTS = 256
     }
 }
+
+/** Main-thread gate for the asynchronous cached lookup, separate from channel history. */
+internal class PreviousLiveSwitchGate {
+    internal class Ticket(
+        val destination: Any,
+        val selection: PlaybackSelection,
+    )
+
+    private var pending: Ticket? = null
+
+    fun begin(destination: Any, selection: PlaybackSelection): Ticket? {
+        val current = pending
+        if (current != null && current.destination === destination && current.selection === selection) return null
+        return Ticket(destination, selection).also { pending = it }
+    }
+
+    fun isCurrent(ticket: Ticket, destination: Any?, selection: PlaybackSelection?): Boolean =
+        pending === ticket && ticket.destination === destination && ticket.selection === selection
+
+    fun finish(ticket: Ticket) {
+        if (pending === ticket) pending = null
+    }
+}

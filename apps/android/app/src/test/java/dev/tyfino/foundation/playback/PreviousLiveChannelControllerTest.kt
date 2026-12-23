@@ -69,6 +69,51 @@ class PreviousLiveChannelControllerTest {
         assertNull(controller.beginPrevious(movie))
     }
 
+    @Test
+    fun pendingLookupCoalescesDuplicateInputAndAllowsRetryAfterCompletion() {
+        val gate = PreviousLiveSwitchGate()
+        val destination = Any()
+        val selection = live("two")
+        val ticket = requireNotNull(gate.begin(destination, selection))
+
+        assertNull(gate.begin(destination, selection))
+        assertTrue(gate.isCurrent(ticket, destination, selection))
+        gate.finish(ticket)
+        assertFalse(gate.isCurrent(ticket, destination, selection))
+        val retry = requireNotNull(gate.begin(destination, selection))
+        assertTrue(gate.isCurrent(retry, destination, selection))
+    }
+
+    @Test
+    fun leavingAndReenteringSameChannelInvalidatesOldLookup() {
+        val gate = PreviousLiveSwitchGate()
+        val oldEntry = Any()
+        val newEntry = Any()
+        val selection = live("two")
+        val old = requireNotNull(gate.begin(oldEntry, selection))
+
+        assertFalse(gate.isCurrent(old, null, selection))
+        assertFalse(gate.isCurrent(old, newEntry, selection))
+        val fresh = requireNotNull(gate.begin(newEntry, selection))
+        gate.finish(old)
+        assertTrue(gate.isCurrent(fresh, newEntry, selection))
+    }
+
+    @Test
+    fun equalButNewSelectionCannotReceiveEarlierLookupResult() {
+        val gate = PreviousLiveSwitchGate()
+        val entry = Any()
+        val source = live("two")
+        val replacement = source.copy()
+        val old = requireNotNull(gate.begin(entry, source))
+
+        assertEquals(source, replacement)
+        assertFalse(gate.isCurrent(old, entry, replacement))
+        val newer = requireNotNull(gate.begin(entry, replacement))
+        gate.finish(old)
+        assertTrue(gate.isCurrent(newer, entry, replacement))
+    }
+
     private fun live(id: String, accountId: String = "account-a") = PlaybackSelection(
         accountId = accountId,
         accountGeneration = 4L,

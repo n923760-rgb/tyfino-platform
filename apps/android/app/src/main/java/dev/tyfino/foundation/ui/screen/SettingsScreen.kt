@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.tyfino.foundation.R
+import dev.tyfino.foundation.playback.PlaybackBufferMode
+import dev.tyfino.foundation.playback.PlaybackBufferPreferences
 import dev.tyfino.foundation.ui.components.ProductHeader
 import dev.tyfino.foundation.ui.components.ProductPanel
 import dev.tyfino.foundation.ui.components.ProductSectionHeading
@@ -94,6 +97,7 @@ internal fun SettingsScreen(
                 }
                 playlist?.let { PlaylistSummary(it) }
                 licenseSummary?.let { LicenseSummaryPanel(it, onActivateLicense) }
+                PlaybackBufferSettings()
                 SettingsSection(
                     title = stringResource(R.string.settings_user_agent_title),
                     description = stringResource(R.string.settings_user_agent_description),
@@ -117,6 +121,51 @@ internal fun SettingsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun PlaybackBufferSettings() {
+    val context = LocalContext.current
+    val preferences = remember(context) { PlaybackBufferPreferences(context) }
+    var mode by remember(preferences) { mutableStateOf(preferences.selected()) }
+    SettingsSection(
+        title = stringResource(R.string.settings_flow_title),
+        description = stringResource(R.string.settings_flow_description),
+        tag = "settings-flow",
+    ) {
+        PlaybackBufferMode.entries.forEach { option ->
+            CatalogFilterButton(
+                label = stringResource(option.label()),
+                selected = mode == option,
+                onClick = {
+                    preferences.select(option)
+                    mode = option
+                },
+                modifier = Modifier.fillMaxWidth().testTag("settings-flow-${option.storageValue}"),
+            )
+        }
+        Text(
+            stringResource(mode.description()),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@StringRes
+private fun PlaybackBufferMode.label(): Int = when (this) {
+    PlaybackBufferMode.Automatic -> R.string.settings_flow_automatic
+    PlaybackBufferMode.FastStart -> R.string.settings_flow_fast
+    PlaybackBufferMode.Stable -> R.string.settings_flow_stable
+    PlaybackBufferMode.LowMemory -> R.string.settings_flow_low_memory
+}
+
+@StringRes
+private fun PlaybackBufferMode.description(): Int = when (this) {
+    PlaybackBufferMode.Automatic -> R.string.settings_flow_automatic_detail
+    PlaybackBufferMode.FastStart -> R.string.settings_flow_fast_detail
+    PlaybackBufferMode.Stable -> R.string.settings_flow_stable_detail
+    PlaybackBufferMode.LowMemory -> R.string.settings_flow_low_memory_detail
 }
 
 @Composable

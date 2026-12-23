@@ -125,6 +125,7 @@ Implementation requirements:
 - Reject invalid top-level shapes and entries without a usable provider ID.
 - Skip malformed individual entries only when the top-level response is valid; record a credential-free aggregate count for diagnostics, never raw entry content.
 - Keep category/item rendering lazy and keyed by stable IDs. Images and refresh work never block focus movement or navigation.
+- On devices that qualify for the smaller artwork memory cache, the Home showcase uses manual Previous and Next controls and Home showcase and catalog tile artwork skip crossfades.
 - A response that hits any hard limit never replaces a previously valid cache generation.
 
 ## 6. Canonical metadata

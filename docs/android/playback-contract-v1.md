@@ -125,6 +125,7 @@ A Movie requires a present, valid `container_extension`. TYFINO does not guess `
 - Playback uses bounded connection and read timeouts selected during implementation and verified by tests.
 - Media segment retries remain Media3's bounded player behavior; TYFINO does not add an unbounded application retry loop.
 - The UI exposes one explicit retry/reconnect action after terminal playback failure.
+- If Media3 reports that decoder resources were reclaimed, the localized terminal message treats the interruption as temporary and suggests stopping other media playback before retrying. The app maps the numeric error code without exposing the exception message.
 
 Some Xtream live and movie endpoints redirect to a media origin. V1 permits at most **three** HTTP redirects for playback only when each target:
 
@@ -159,6 +160,8 @@ Rules:
 5. Create one media item and prepare the player.
 6. Start playback only while the destination owner remains current.
 
+Live channels use the Media3 default position provided by the media timeline. For adaptive streams this is typically near the live edge. Saved-position seeks apply to on-demand playback.
+
 ### 8.2 Foreground and background
 
 - V1 video pauses when the application loses the foreground.
@@ -184,6 +187,8 @@ V1 exposes tracks discovered by Media3 from the active media:
 - select an available embedded subtitle track;
 - disable subtitles;
 - preserve Media3/device defaults when the user makes no explicit selection.
+
+Explicit track choices (including subtitle-off and Automatic) survive foreground player recreation and manual retry within the same prepared playback destination. Media3 applies matching track overrides; if an override no longer matches a supported track, the picker displays Automatic fallback. Choices are held in memory only and reset for a new media/account destination.
 
 Track labels prefer language display name, then provider/media label, then a neutral localized fallback. Track metadata is bounded before display and is not persisted in V1.
 
@@ -216,7 +221,7 @@ It must not store the title, artwork URL, username, password, host, playback URI
 ### 10.2 Resume rules
 
 - Offer automatic resume when the saved position is at least 30 seconds and not completed.
-- Seek only after the media timeline is ready and ownership still matches.
+- Seek only after the media timeline is ready and ownership still matches. Interrupted preparation must retain the pending resume position; only a player that has applied its initial seek can replace it with a progress snapshot.
 - Clamp a valid saved position to the current duration when provider metadata changed.
 - A stale record from another Account ID is never read or applied.
 
@@ -236,7 +241,7 @@ The player keeps only the immediately previous successfully started Live provide
 
 - It is not persisted to disk.
 - It is cleared on logout or account replacement.
-- Selecting Previous swaps the current and previous channel, allowing a second press to return.
+- Selecting Previous swaps the current and previous channel, allowing a second press to return. Repeated input during a pending cached lookup is coalesced. A result must still belong to the exact active playback destination and source selection before switching.
 - The target is revalidated against the active Account ID and current catalog before a new secret URI is built.
 - A failed channel start does not overwrite the last successfully playing pair.
 
@@ -244,7 +249,7 @@ The player keeps only the immediately previous successfully started Live provide
 
 - The video surface consumes the available window rather than checking device models.
 - System bars and cutouts remain respected outside intentional full-screen mode.
-- D-pad center toggles or activates the focused control; Back reveals controls first and then exits according to platform conventions.
+- D-pad center toggles or activates the focused control; Back reveals controls first and then exits according to platform conventions. Existing dialog dismissal and requested-orientation restoration take precedence. The explicit on-screen Back action, missing player, and terminal failure keep their direct-exit behavior.
 - Focus is visible and deterministic on play/pause, seek, audio, subtitles, previous channel, retry, and Back.
 - Loading indicators never steal focus.
 - Live playback does not show a misleading resumable seek position when the stream is not seekable.
@@ -270,6 +275,18 @@ The UI maps detailed causes to bounded credential-free categories:
 - unknown safe fallback.
 
 Exceptions shown to the user or diagnostics must not include a URI, host, path, query, username, password, redirect target, response body, or manifest excerpt.
+
+### 13.1 Playback diagnostics (TYFINO Health)
+
+The foreground player exposes an explicit local snapshot and a manual refresh: current video-format resolution, declared frame rate and average video bitrate, allowlisted video/audio codec names, buffered media duration, and current video decoder dropped-buffer count. Unknown values remain unavailable; zero is a valid measured buffer/counter value. Declared metadata is not throughput or measured frame rate, and decoder counters are not a session-wide dropped-frame total. The snapshot is not uploaded, logged, exported, or persisted, and no raw codec metadata or provider identifier is presented. Player release closes the panel and clears the snapshot. Runtime and physical qualification remain pending.
+
+The timing snapshot measures elapsed monotonic time from player creation to the first READY callback (not time to first rendered frame). After first actual playback, it counts intervals in BUFFERING with active, unsuppressed play intent and sums their duration, including an ongoing interval at refresh. Initial loading, paused and suppressed time are excluded; seek-related loading may be counted, so these numbers do not establish network or provider fault. No buffering measurement is available before first playback. Timing is held only in the current player instance and discarded on release.
+
+On explicit diagnostic refresh, sample Android's current default network capabilities without external probes, addresses or provider contacts. Internet validation does not prove provider reachability; a nonvalidated network does not rule out local streams. Reuse the existing safe, numeric Media3 error mapping for the current player error. If no current error exists, observed buffering or dropped video buffers may prompt conditional troubleshooting checks, never a guaranteed attribution. Unavailable measurements do not imply good health. The diagnostic panel is also accessible from terminal player failures while the same player/account still owns the destination; pre-player/account failures do not expose a stale panel. No automatic retry, connection, quality or buffer policy changes are made.
+
+### 13.2 Playback buffer modes (TYFINO Flow)
+
+A device-local non-secret preference applies on the next player creation, not by interrupting an existing player. Automatic preserves the previous exact live/low-RAM and VOD load-control parameters. Fast Start requests a 1 s initial playback buffer while leaving the rest of the policy unchanged. Stable increases startup and post-rebuffer readiness thresholds but retains the same min/max duration and byte targets. Low Memory requests 8–16 s duration targets, an 8 MiB target, and size priority rather than time priority. Media3 targets are not absolute process-memory limits or latency guarantees. All choices use the existing single-player lifecycle, decoder fallback, transport and retry policies. No additional connections, bandwidth caps, or automatic quality changes are introduced. Balanced and Low Bandwidth remain deferred until distinct behavior is justified and qualified. Physical playback, memory, and timing evidence is required before commercial qualification.
 
 ## 14. Local persistence
 

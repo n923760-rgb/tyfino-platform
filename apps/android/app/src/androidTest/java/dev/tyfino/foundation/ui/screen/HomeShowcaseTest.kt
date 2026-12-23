@@ -71,7 +71,10 @@ class HomeShowcaseTest {
         val highlights = (0..9).map { HomeHighlight(CatalogSection.Movies, item("$it")) }
         compose.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides owner) {
-                TyfinoTheme { HomeShowcase(highlights, { opened = it }, {}, rotationIntervalMillis = 500L) }
+                TyfinoTheme {
+                    HomeShowcase(highlights, { opened = it }, {}, rotationIntervalMillis = 500L,
+                        allowAutomaticRotation = true)
+                }
             }
         }
         compose.waitUntil(5_000) {
@@ -99,6 +102,29 @@ class HomeShowcaseTest {
         compose.runOnIdle { assertEquals(selectedTitle, opened!!.name) }
     }
 
+    @Test fun manualShowcaseKeepsNavigationAndOmitsAutomaticRotationControl() {
+        val highlights = listOf(
+            HomeHighlight(CatalogSection.Movies, item("0")),
+            HomeHighlight(CatalogSection.Movies, item("1")),
+        )
+        var opened: CatalogItem? = null
+        compose.setContent {
+            TyfinoTheme {
+                HomeShowcase(highlights, { opened = it }, {}, rotationIntervalMillis = 500L,
+                    allowAutomaticRotation = false)
+            }
+        }
+        compose.onNodeWithTag("home-showcase-pause").assertDoesNotExist()
+        Thread.sleep(1_100)
+        compose.onNodeWithTag("home-featured-title").assertTextEquals("Title 0")
+        compose.onNodeWithTag("home-showcase-next").performClick()
+        compose.onNodeWithTag("home-featured-title").assertTextEquals("Title 1")
+        compose.onNodeWithTag("home-showcase-previous").performClick()
+        compose.onNodeWithTag("home-featured-title").assertTextEquals("Title 0")
+        compose.onNodeWithTag("home-featured-action").performClick()
+        compose.runOnIdle { assertEquals(highlights.first().item, opened) }
+    }
+
     @Test fun keyboardFocusStopsAutomaticRotationAndManualSelectionKeepsItsExactAction() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.setInTouchMode(false)
@@ -109,7 +135,8 @@ class HomeShowcaseTest {
                 input = LocalInputModeManager.current
                 TyfinoTheme { HomeShowcase(listOf(HomeHighlight(CatalogSection.Movies, item("movie")),
                     HomeHighlight(CatalogSection.Series, item("series"))),
-                    { opened = it }, { opened = it }, rotationIntervalMillis = 500L) }
+                    { opened = it }, { opened = it }, rotationIntervalMillis = 500L,
+                    allowAutomaticRotation = true) }
             }
             compose.runOnIdle { assertTrue(input!!.requestInputMode(InputMode.Keyboard)) }
             compose.onNodeWithTag("home-showcase-previous")

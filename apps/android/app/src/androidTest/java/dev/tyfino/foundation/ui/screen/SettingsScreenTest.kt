@@ -46,6 +46,8 @@ import dev.tyfino.foundation.ui.theme.TyfinoTheme
 import dev.tyfino.foundation.BuildConfig
 import dev.tyfino.foundation.R
 import dev.tyfino.foundation.licensing.EntitlementKind
+import dev.tyfino.foundation.playback.PlaybackBufferMode
+import dev.tyfino.foundation.playback.PlaybackBufferPreferences
 import dev.tyfino.foundation.xtream.ProviderUserAgent
 import dev.tyfino.foundation.xtream.ProviderUserAgentPreset
 import java.util.Locale
@@ -59,6 +61,27 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SettingsScreenTest {
+    @Test
+    fun flowSelectionUpdatesTheDevicePreferenceAndSelectionSemantics() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val preferences = PlaybackBufferPreferences(context)
+        val original = preferences.selected()
+        try {
+            preferences.select(PlaybackBufferMode.Automatic)
+            compose.setContent { TyfinoTheme { SettingsScreen({}, {}) } }
+            compose.onNodeWithTag("settings-flow-automatic").performScrollTo().assertIsSelected()
+            for (mode in PlaybackBufferMode.entries.filter { it != PlaybackBufferMode.Automatic }) {
+                compose.onNodeWithTag("settings-flow-${mode.storageValue}")
+                    .performScrollTo().performClick().assertIsSelected()
+                compose.runOnIdle { assertEquals(mode, PlaybackBufferPreferences(context).selected()) }
+            }
+            compose.onNodeWithTag("settings-flow-automatic").performScrollTo().performClick().assertIsSelected()
+            compose.runOnIdle { assertEquals(PlaybackBufferMode.Automatic, PlaybackBufferPreferences(context).selected()) }
+        } finally {
+            preferences.select(original)
+        }
+    }
+
     @Test fun trialCanOpenCodeEntryFromSettingsAndPaidLicenseHidesTheAction() {
         var requests = 0
         var kind by mutableStateOf(EntitlementKind.Trial)

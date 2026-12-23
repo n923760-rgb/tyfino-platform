@@ -1,23 +1,37 @@
 package dev.tyfino.foundation.ui.screen
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import dev.tyfino.foundation.xtream.CatalogFailure
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -111,6 +125,40 @@ class CatalogTileAccessibilityTest {
         compose.onNodeWithTag("catalog-history-filter").assertIsNotSelected().performClick().assertIsSelected()
         compose.onNodeWithTag("catalog-favorites-filter").assertIsNotSelected()
         compose.onNodeWithTag("catalog-all-filter").performClick().assertIsSelected()
+    }
+
+    @Test
+    fun catalogFilterFocusCanMoveWithoutChangingSelectionUntilEnter() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        instrumentation.setInTouchMode(false)
+        try {
+            lateinit var input: InputModeManager
+            var favorites by mutableStateOf(false)
+            compose.setContent {
+                input = LocalInputModeManager.current
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    CatalogFilterTabs(
+                        favoritesOnly = favorites,
+                        historyOnly = false,
+                        onAll = { favorites = false },
+                        onFavorites = { favorites = true },
+                        onHistory = {},
+                    )
+                }
+            }
+            compose.runOnIdle { assertTrue(input.requestInputMode(InputMode.Keyboard)) }
+            val all = compose.onNodeWithTag("catalog-all-filter")
+            val favorite = compose.onNodeWithTag("catalog-favorites-filter")
+            all.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+                .assertIsFocused()
+                .assertIsSelected()
+                .performKeyInput { pressKey(Key.DirectionRight) }
+            favorite.assertIsFocused().assertIsNotSelected().performKeyInput { pressKey(Key.Enter) }
+            favorite.assertIsFocused().assertIsSelected()
+            all.assertIsNotSelected()
+        } finally {
+            instrumentation.setInTouchMode(true)
+        }
     }
 
     @Test

@@ -289,6 +289,16 @@ Existing deferred scope such as M3U, Stalker/MAC Portal, downloads, cloud sync, 
 
 ## 12. Exact Immediate Next Round
 
+### 2026-12-04 Android TV polish and launch priorities
+
+Verified official `main@a839c00f548baeabf3cd8a6b0df804d8d541ba70` includes Admin expiry #237 and API dependency #238. [Validate 47359024713](https://github.com/n923760-rgb/tyfino-platform/actions/runs/47359024713) passed on that SHA. Release-preparation [PR #232](https://github.com/n923760-rgb/tyfino-platform/pull/232) is still draft.
+
+1. **TV and playback stability.** Make the focused catalog filter visible even when selected. Reuse the card outline on Home and catalog. Qualify the staged artwork-motion and playback-recovery changes on an integrated source snapshot, with Arabic and English remote navigation and local media.
+2. **Viewing quality and performance.** Establish playback startup, channel switching, frame and memory baselines. Prioritize privacy-safe playback diagnostics and local discovery improvements. Keep Vision in the existing lab until its bypass and physical-device results are verified.
+3. **Commercial qualification.** Reconcile the release candidate against the integrated SHA and require physical Android TV evidence in [#234](https://github.com/n923760-rgb/tyfino-platform/issues/234), signing continuity, and verified distribution and upgrade checks. Keep MultiView, QR pairing, and profiles in the post-launch backlog.
+
+The focus correction changes border rendering only. Exact-source execution and physical acceptance are pending.
+
 ### 2026-12-02 playback readiness and previous-channel state
 
 Verified official `main@091f8129967a6f61f512e7a28fd6b8856fd72a15` (tree `f31354302ffdb02a68f10ee94cc3128343de239c`) has [Validate 44578092681](https://github.com/n923760-rgb/tyfino-platform/actions/runs/44578092681) PASS 7/7. The TV preflight from #235 is on main. The older documentation-only [PR #232](https://github.com/n923760-rgb/tyfino-platform/pull/232) remains draft and [physical TV issue #234](https://github.com/n923760-rgb/tyfino-platform/issues/234) remains open without a physical pass. The configured baseline owner APK artifact has expired.

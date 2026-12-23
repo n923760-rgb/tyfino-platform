@@ -1,7 +1,6 @@
 package dev.tyfino.foundation.ui.screen
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -68,6 +67,7 @@ import androidx.compose.ui.unit.em
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import dev.tyfino.foundation.usesLowMemoryArtwork
 import dev.tyfino.foundation.R
 import dev.tyfino.foundation.playback.ContinueWatchingItem
 import dev.tyfino.foundation.playback.CatalogHistoryListResult
@@ -84,6 +84,7 @@ import dev.tyfino.foundation.playback.MovieResumeRepository
 import dev.tyfino.foundation.ui.components.ProductHeader
 import dev.tyfino.foundation.ui.components.ProductPanel
 import dev.tyfino.foundation.ui.components.FocusVisibleButton
+import dev.tyfino.foundation.ui.components.contentFocusBorder
 import dev.tyfino.foundation.ui.components.FocusIconButton
 import dev.tyfino.foundation.ui.components.rememberInitialFocusRequester
 import dev.tyfino.foundation.xtream.CatalogCategory
@@ -931,7 +932,11 @@ internal fun CatalogTile(
         if (words.size >= 2) words.take(2).joinToString("") { it.take(1) } else label.trim().take(2).ifEmpty { "•" }
     }
     val artworkRequest = remember(context, artworkUrl) {
-        artworkUrl?.let { ImageRequest.Builder(context).data(it).crossfade(true).build() }
+        artworkUrl?.let {
+            ImageRequest.Builder(context).data(it)
+                .crossfade(!context.usesLowMemoryArtwork)
+                .build()
+        }
     }
     val tintIndex = (label.hashCode().ushr(1) % 3)
     val tint = when (tintIndex) {
@@ -956,13 +961,9 @@ internal fun CatalogTile(
                     .joinToString(", ")
                 if (exposeSelectionState) this.selected = selected
             },
-        border = BorderStroke(
-            if (focused) 3.dp else 1.dp,
-            when {
-                focused -> MaterialTheme.colorScheme.onSurface
-                selected -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.outlineVariant
-            },
+        border = contentFocusBorder(
+            focused = focused,
+            restingColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
         ),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
@@ -1038,9 +1039,10 @@ internal fun CatalogFilterButton(
         onClick = onClick,
         modifier = modifier.heightIn(min = 48.dp).onFocusChanged { focused = it.isFocused }.semantics { this.selected = selected },
         shape = MaterialTheme.shapes.medium,
-        border = BorderStroke(
-            if (focused) 2.dp else 1.dp,
-            if (focused || selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+        border = contentFocusBorder(
+            focused = focused,
+            restingColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+            focusedColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
         ),
         colors = ButtonDefaults.outlinedButtonColors(
             containerColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerLow,

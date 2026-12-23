@@ -8,6 +8,8 @@ import android.content.ContextWrapper
 import android.content.pm.ActivityInfo
 import android.net.ConnectivityManager
 import android.net.Network
+import android.os.SystemClock
+import android.net.NetworkCapabilities
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -77,6 +79,9 @@ import dev.tyfino.foundation.playback.MovieResumeLoadResult
 import dev.tyfino.foundation.playback.MovieResumePresentation
 import dev.tyfino.foundation.playback.MovieResumeRepository
 import dev.tyfino.foundation.playback.PreviousLiveChannelController
+import dev.tyfino.foundation.playback.PlaybackHealthSnapshot
+import dev.tyfino.foundation.playback.PlaybackHealthTiming
+import dev.tyfino.foundation.playback.PlaybackHealthTimingSnapshot
 import dev.tyfino.foundation.playback.PlaybackOperationGate
 import dev.tyfino.foundation.playback.PlaybackReferenceFailure
 import dev.tyfino.foundation.playback.PlaybackReferenceResult
@@ -335,6 +340,11 @@ private fun PlayerSurface(
     val scope = rememberCoroutineScope()
     var retryAttempt by remember { mutableIntStateOf(0) }
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
+    // In-memory only, scoped to this exact prepared media and account.
+    var sessionTrackParameters by remember(reference, selection, episodeSelection) {
+        mutableStateOf<TrackSelectionParameters?>(null)
+    }
+    var progressPlayer by remember { mutableStateOf<ExoPlayer?>(null) }
     var playbackFailureMessage by remember { mutableStateOf<Int?>(null) }
     var audioTracks by remember { mutableStateOf(emptyList<EmbeddedTrackOption>()) }
     var subtitleTracks by remember { mutableStateOf(emptyList<EmbeddedTrackOption>()) }
@@ -342,7 +352,10 @@ private fun PlayerSurface(
     var subtitleAutomatic by remember { mutableStateOf(true) }
     var subtitlesDisabled by remember { mutableStateOf(false) }
     var activeMenu by remember { mutableStateOf<TrackMenu?>(null) }
+    var healthReport by remember(reference) { mutableStateOf<PlaybackHealthReport?>(null) }
+    var healthTiming by remember(reference) { mutableStateOf<PlaybackHealthTiming?>(null) }
     var aspectMode by rememberPlaybackAspectMode(selection)
+    val controllerHandle = remember { PlaybackControllerHandle() }
     var qualityMode by remember(selection) { mutableStateOf(PlaybackQualityMode.Automatic) }
     var epgVisible by remember(selection) { mutableStateOf(false) }
     var epgState by remember(selection) { mutableStateOf<LiveEpgState>(LiveEpgState.Loading) }
@@ -350,6 +363,21 @@ private fun PlayerSurface(
     var startPositionMillis by remember(reference) { mutableStateOf(resumePositionMillis) }
     var returnedFromBackground by remember(reference) { mutableStateOf(false) }
     var exitRequested by remember(reference) { mutableStateOf(false) }
+
+    fun refreshHealth() {
+        val current = player ?: return
+        if (exitRequested || !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return
+        val account = accountStore.load()
+        if (account?.accountId != selection.accountId || account.generation != selection.accountGeneration) return
+        healthReport = PlaybackHealthReport(
+            snapshot = PlaybackHealthSnapshot.capture(
+                current, healthTiming?.snapshot(SystemClock.elapsedRealtime()) ?: PlaybackHealthTimingSnapshot(),
+            ),
+            network = PlaybackHealthNetwork.capture(context),
+            failureMessage = current.playerError?.errorCode?.let(::terminalPlaybackErrorMessage),
+        )
+        activeMenu = TrackMenu.Health
+    }
 
     fun restoreOrientation() {
         if (landscapeRequested) {
@@ -365,7 +393,9 @@ private fun PlayerSurface(
     }
 
     fun snapshot(current: ExoPlayer?): PlaybackProgressSnapshot? {
-        if ((selection.section != CatalogSection.Movies && episodeSelection == null) || current == null) {
+        if ((selection.section != CatalogSection.Movies && episodeSelection == null) ||
+            current == null || progressPlayer !== current
+        ) {
             return null
         }
         val duration = current.duration.takeIf { it != C.TIME_UNSET && it > 0L }
@@ -420,9 +450,9 @@ private fun PlayerSurface(
             displayLocale = displayLocale,
             parameters = parameters,
         )
-        audioAutomatic = parameters.isAutomatic(C.TRACK_TYPE_AUDIO)
+        audioAutomatic = C.TRACK_TYPE_AUDIO !in parameters.disabledTrackTypes && audioTracks.none { it.selected }
         subtitlesDisabled = C.TRACK_TYPE_TEXT in parameters.disabledTrackTypes
-        subtitleAutomatic = !subtitlesDisabled && parameters.isAutomatic(C.TRACK_TYPE_TEXT)
+        subtitleAutomatic = !subtitlesDisabled && subtitleTracks.none { it.selected }
     }
 
     fun select(trackType: Int, option: EmbeddedTrackOption?) {
@@ -437,6 +467,7 @@ private fun PlayerSurface(
             )
         }
         current.trackSelectionParameters = builder.build()
+        sessionTrackParameters = current.trackSelectionParameters
         refreshTracks(current)
         activeMenu = null
     }
@@ -448,6 +479,7 @@ private fun PlayerSurface(
             .clearOverridesOfType(C.TRACK_TYPE_TEXT)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
             .build()
+        sessionTrackParameters = current.trackSelectionParameters
         refreshTracks(current)
         activeMenu = null
     }
@@ -478,7 +510,7 @@ private fun PlayerSurface(
     ) {
         var releasing = false
         var recordedStart = false
-        var liveRetryAttempts = 0
+        val liveRetryBudget = if (selection.section == CatalogSection.Live) LiveRetryBudget() else null
         var retryJob: Job? = null
         var recoverableLiveError = false
         fun cancelPendingRetry() {
@@ -491,13 +523,17 @@ private fun PlayerSurface(
                 lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
 
         fun releasePlayer() {
+            liveRetryBudget?.onPlayingChanged(false)
             cancelPendingRetry()
             val current = player
             val progress = snapshot(current)
             progress?.let { startPositionMillis = it.positionMillis }
             releasing = true
             player = null
+            progressPlayer = null
             activeMenu = null
+            healthReport = null
+            healthTiming = null
             audioTracks = emptyList()
             subtitleTracks = emptyList()
             current?.clearMediaItems()
@@ -505,26 +541,34 @@ private fun PlayerSurface(
             persistImmediately(progress)
         }
         fun startPlayer() {
-            if (player != null) return
+            if (player != null || exitRequested) return
             releasing = false
             playbackFailureMessage = null
             recoverableLiveError = false
+            val timing = PlaybackHealthTiming(SystemClock.elapsedRealtime())
+            healthTiming = timing
             player = createPlayer(
+                healthTiming = timing,
                 context = context,
                 reference = reference,
                 cleartextConsent = cleartextConsent,
                 section = selection.section,
                 initialPositionMillis = startPositionMillis,
+                initialTrackParameters = sessionTrackParameters,
                 qualityMode = qualityMode,
                 autoPlay = !returnedFromBackground,
-                onReady = { current, position, autoPlay ->
+                onReady = ready@{ current, position, autoPlay ->
+                    if (player !== current || releasing || exitRequested) return@ready
                     val account = accountStore.load()
                     if (
                         account?.accountId == selection.accountId &&
                         account.generation == selection.accountGeneration
                     ) {
-                        val duration = current.duration.takeIf { it != C.TIME_UNSET && it > 0L }
-                        current.seekTo(MovieResumePresentation.resumePosition(position, duration))
+                        if (selection.section != CatalogSection.Live) {
+                            val duration = current.duration.takeIf { it != C.TIME_UNSET && it > 0L }
+                            current.seekTo(MovieResumePresentation.resumePosition(position, duration))
+                            progressPlayer = current
+                        }
                         current.playWhenReady = autoPlay
                     } else {
                         playbackFailureMessage = R.string.playback_error_account
@@ -533,8 +577,10 @@ private fun PlayerSurface(
                 onPause = { current ->
                     if (!releasing && !exitRequested) persistImmediately(snapshot(current))
                 },
-                onPlaying = playing@{ current ->
-                    if (recordedStart || player !== current || releasing || exitRequested) return@playing
+                onPlayingChanged = playing@{ current, isPlaying ->
+                    if (player !== current || releasing || exitRequested) return@playing
+                    liveRetryBudget?.onPlayingChanged(isPlaying)
+                    if (!isPlaying || recordedStart) return@playing
                     if (selection.section == CatalogSection.Live) {
                         val account = accountStore.load()
                         if (account?.accountId != selection.accountId ||
@@ -552,15 +598,12 @@ private fun PlayerSurface(
                 onFailure = failure@{ current, error ->
                     if (!ownsPlayer(current)) return@failure
                     cancelPendingRetry()
-                    val retryDelay = if (selection.section == CatalogSection.Live) {
-                        liveRetryDelayMillis(error.errorCode, liveRetryAttempts)
-                    } else null
+                    val retryDelay = liveRetryBudget?.schedule(error.errorCode)
                     if (retryDelay == null) {
                         recoverableLiveError = false
                         playbackFailureMessage = terminalPlaybackErrorMessage(error.errorCode)
                     } else {
                         recoverableLiveError = true
-                        liveRetryAttempts++
                         retryJob = scope.launch {
                             delay(retryDelay)
                             if (!ownsPlayer(current) || !recoverableLiveError) return@launch
@@ -578,18 +621,38 @@ private fun PlayerSurface(
                         }
                     }
                 },
-                onTracksChanged = { current, tracks -> refreshTracks(current, tracks) },
+                onTracksChanged = tracksChanged@{ current, tracks ->
+                    if (player !== current || releasing || exitRequested) return@tracksChanged
+                    val account = accountStore.load()
+                    if (account?.accountId != selection.accountId ||
+                        account.generation != selection.accountGeneration
+                    ) return@tracksChanged
+                    refreshTracks(current, tracks)
+                },
             )
+            player?.let { refreshTracks(it) }
         }
 
-        // A restored default network advances a pending bounded retry; it never creates
-        // an extra retry after the three attempts have been exhausted.
+        // A validated default network can advance an already scheduled retry.
         val connectivity = if (selection.section == CatalogSection.Live) {
             context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         } else null
         val networkCallback = if (connectivity != null) object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
+            private var validatedNetwork: Network? = null
+
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                val validated = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
                 scope.launch {
+                    if (!validated) {
+                        if (validatedNetwork == network) validatedNetwork = null
+                        return@launch
+                    }
+                    if (validatedNetwork == network || connectivity.activeNetwork != network ||
+                        connectivity.getNetworkCapabilities(network)
+                            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) != true
+                    ) return@launch
+                    validatedNetwork = network
+
                     val current = player ?: return@launch
                     if (!recoverableLiveError || retryJob?.isActive != true || !ownsPlayer(current)) return@launch
                     val account = accountStore.load()
@@ -603,6 +666,12 @@ private fun PlayerSurface(
                     cancelPendingRetry()
                     current.seekToDefaultPosition()
                     current.prepare()
+                }
+            }
+
+            override fun onLost(network: Network) {
+                scope.launch {
+                    if (validatedNetwork == network) validatedNetwork = null
                 }
             }
         } else null
@@ -672,6 +741,8 @@ private fun PlayerSurface(
             activeMenu = null
         } else if (landscapeRequested) {
             restoreOrientation()
+        } else if (!exitRequested && playbackFailureMessage == null && controllerHandle.revealIfHidden(player)) {
+            // Keep watching; a subsequent Back with visible controls exits.
         } else {
             requestExit()
         }
@@ -683,7 +754,7 @@ private fun PlayerSurface(
             .background(ComposeColor.Black)
             .testTag("playback-screen"),
     ) {
-        PlaybackVideoView(player, aspectMode, Modifier.fillMaxSize())
+        PlaybackVideoView(player, aspectMode, Modifier.fillMaxSize(), controllerHandle)
         Row(
             modifier = Modifier
                 .align(Alignment.TopStart)
@@ -759,6 +830,12 @@ private fun PlayerSurface(
                     modifier = Modifier.testTag("playback-subtitles"),
                 )
                 PlaybackAspectAction(aspectMode) { activeMenu = TrackMenu.Picture }
+                FocusIconButton(
+                    icon = R.drawable.ic_player_health,
+                    description = stringResource(R.string.playback_health_title),
+                    onClick = ::refreshHealth,
+                    modifier = Modifier.testTag("playback-health"),
+                )
                 PlaybackQualityAction(qualityMode) { activeMenu = TrackMenu.Quality }
             }
         }
@@ -768,9 +845,15 @@ private fun PlayerSurface(
         playbackFailureMessage?.let { message ->
             PlaybackFailure(
                 message = message,
-                onRetry = { retryAttempt++ },
+                onRetry = {
+                    returnedFromBackground = false
+                    retryAttempt++
+                },
                 onBack = ::requestExit,
                 modifier = Modifier.align(Alignment.Center),
+                onHealth = if (player != null && message != R.string.playback_error_account) {
+                    ::refreshHealth
+                } else null,
             )
         }
     }
@@ -789,6 +872,12 @@ private fun PlayerSurface(
     }
 
     when (activeMenu) {
+        TrackMenu.Health -> healthReport?.let { report ->
+            PlaybackHealthDialog(report, ::refreshHealth) {
+                activeMenu = null
+                healthReport = null
+            }
+        }
         TrackMenu.Quality -> PlaybackQualityDialog(
             mode = qualityMode,
             onSelect = { mode ->
@@ -963,16 +1052,18 @@ internal fun TrackPickerContent(
 }
 
 private fun createPlayer(
+    healthTiming: PlaybackHealthTiming,
     context: android.content.Context,
     reference: SecretPlaybackReference,
     cleartextConsent: Boolean,
     section: CatalogSection,
     initialPositionMillis: Long,
+    initialTrackParameters: TrackSelectionParameters?,
     qualityMode: PlaybackQualityMode,
     autoPlay: Boolean,
     onReady: (ExoPlayer, Long, Boolean) -> Unit,
     onPause: (ExoPlayer) -> Unit,
-    onPlaying: (ExoPlayer) -> Unit,
+    onPlayingChanged: (ExoPlayer, Boolean) -> Unit,
     onFailure: (ExoPlayer, PlaybackException) -> Unit,
     onTracksChanged: (ExoPlayer, Tracks) -> Unit,
 ): ExoPlayer {
@@ -981,6 +1072,16 @@ private fun createPlayer(
             addListener(
                 object : Player.Listener {
                     private var readyDispatched = false
+
+                    override fun onEvents(player: Player, events: Player.Events) {
+                        healthTiming.observe(
+                            nowMillis = SystemClock.elapsedRealtime(),
+                            playing = player.isPlaying,
+                            buffering = player.playbackState == Player.STATE_BUFFERING,
+                            playIntent = player.playWhenReady &&
+                                player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE,
+                        )
+                    }
 
                     override fun onPlayerError(error: PlaybackException) {
                         onFailure(this@apply, error)
@@ -992,13 +1093,14 @@ private fun createPlayer(
 
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         if (playbackState == Player.STATE_READY && !readyDispatched) {
+                            healthTiming.firstReady(SystemClock.elapsedRealtime())
                             readyDispatched = true
                             onReady(this@apply, initialPositionMillis, autoPlay)
                         }
                     }
 
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
-                        if (isPlaying && readyDispatched) onPlaying(this@apply)
+                        if (readyDispatched) onPlayingChanged(this@apply, isPlaying)
                     }
 
                     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -1006,6 +1108,7 @@ private fun createPlayer(
                     }
                 },
             )
+            initialTrackParameters?.let { trackSelectionParameters = it }
             trackSelectionParameters = qualityMode.applyTo(trackSelectionParameters)
             setMediaItem(MediaItem.fromUri(reference.uri.toASCIIString()))
             playWhenReady = false
@@ -1044,9 +1147,6 @@ private fun Tracks.supportedOptions(
     }
     .toList()
 
-private fun TrackSelectionParameters.isAutomatic(trackType: Int): Boolean =
-    trackType !in disabledTrackTypes && overrides.values.none { it.type == trackType }
-
 private fun selectionLabel(label: String, selected: Boolean, selectedSuffix: String): String =
     if (selected) "$label — $selectedSuffix" else label
 
@@ -1066,6 +1166,7 @@ private enum class TrackMenu {
     Audio,
     Subtitles,
     Picture,
+    Health,
     Quality,
 }
 
@@ -1102,10 +1203,11 @@ private fun PlaybackFailure(
     onRetry: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onHealth: (() -> Unit)? = null,
 ) {
     BackHandler(onBack = onBack)
     ProductPanel(
-        modifier = modifier.padding(16.dp).widthIn(max = 520.dp),
+        modifier = modifier.padding(16.dp).widthIn(max = 520.dp).verticalScroll(rememberScrollState()),
     ) {
         ProductHeader(
             title = stringResource(R.string.product_player_recovery),
@@ -1120,6 +1222,13 @@ private fun PlaybackFailure(
             label = stringResource(R.string.playback_retry),
             onClick = onRetry,
         )
+        if (onHealth != null) {
+            FocusVisibleButton(
+                label = stringResource(R.string.playback_health_title),
+                onClick = onHealth,
+                modifier = Modifier.testTag("playback-failure-health"),
+            )
+        }
         FocusVisibleButton(
             label = stringResource(R.string.playback_back),
             onClick = onBack,
