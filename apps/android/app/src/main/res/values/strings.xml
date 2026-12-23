@@ -310,4 +310,7 @@
     <string name="product_show_password">Show password</string>
     <string name="product_hide_password">Hide password</string>
     <string name="catalog_clear_search">Clear search</string>
+    <string name="playback_quality">Video quality</string>
+    <string name="playback_data_saver">Data saver</string>
+    <string name="playback_quality_explanation">Limits video bitrate to 1.5 Mbps when suitable tracks are available. A fixed-quality stream may not change.</string>
 </resources>

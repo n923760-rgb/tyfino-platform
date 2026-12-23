@@ -46,3 +46,4 @@ internal class PlaybackHealthTiming(private val createdAtMillis: Long) {
                 (bufferingSince?.let { (nowMillis - it).coerceAtLeast(0L) } ?: 0L))
                 .takeIf { hasPlayed },
         )
+}

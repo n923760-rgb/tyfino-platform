@@ -356,6 +356,7 @@ private fun PlayerSurface(
     var healthTiming by remember(reference) { mutableStateOf<PlaybackHealthTiming?>(null) }
     var aspectMode by rememberPlaybackAspectMode(selection)
     val controllerHandle = remember { PlaybackControllerHandle() }
+    var qualityMode by remember(selection) { mutableStateOf(PlaybackQualityMode.Automatic) }
     var epgVisible by remember(selection) { mutableStateOf(false) }
     var epgState by remember(selection) { mutableStateOf<LiveEpgState>(LiveEpgState.Loading) }
     var epgDestination by remember(selection) { mutableStateOf<LiveEpgDestination?>(null) }
@@ -512,11 +513,18 @@ private fun PlayerSurface(
         val liveRetryBudget = if (selection.section == CatalogSection.Live) LiveRetryBudget() else null
         var retryJob: Job? = null
         var recoverableLiveError = false
-        fun releasePlayer() {
-            liveRetryBudget?.onPlayingChanged(false)
+        fun cancelPendingRetry() {
             retryJob?.cancel()
             retryJob = null
             recoverableLiveError = false
+        }
+        fun ownsPlayer(current: ExoPlayer): Boolean =
+            player === current && !releasing && !exitRequested &&
+                lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
+        fun releasePlayer() {
+            liveRetryBudget?.onPlayingChanged(false)
+            cancelPendingRetry()
             val current = player
             val progress = snapshot(current)
             progress?.let { startPositionMillis = it.positionMillis }
@@ -547,6 +555,7 @@ private fun PlayerSurface(
                 section = selection.section,
                 initialPositionMillis = startPositionMillis,
                 initialTrackParameters = sessionTrackParameters,
+                qualityMode = qualityMode,
                 autoPlay = !returnedFromBackground,
                 onReady = ready@{ current, position, autoPlay ->
                     if (player !== current || releasing || exitRequested) return@ready
@@ -587,19 +596,17 @@ private fun PlayerSurface(
                     }
                 },
                 onFailure = failure@{ current, error ->
-                    if (player !== current || releasing || exitRequested) return@failure
+                    if (!ownsPlayer(current)) return@failure
+                    cancelPendingRetry()
                     val retryDelay = liveRetryBudget?.schedule(error.errorCode)
                     if (retryDelay == null) {
                         recoverableLiveError = false
                         playbackFailureMessage = terminalPlaybackErrorMessage(error.errorCode)
                     } else {
                         recoverableLiveError = true
-                        retryJob?.cancel()
                         retryJob = scope.launch {
                             delay(retryDelay)
-                            if (player !== current || exitRequested ||
-                                !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-                            ) return@launch
+                            if (!ownsPlayer(current) || !recoverableLiveError) return@launch
                             val account = accountStore.load()
                             if (account?.accountId != selection.accountId ||
                                 account.generation != selection.accountGeneration
@@ -647,21 +654,16 @@ private fun PlayerSurface(
                     validatedNetwork = network
 
                     val current = player ?: return@launch
-                    if (!recoverableLiveError || retryJob?.isActive != true || releasing || exitRequested ||
-                        !lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-                    ) return@launch
+                    if (!recoverableLiveError || retryJob?.isActive != true || !ownsPlayer(current)) return@launch
                     val account = accountStore.load()
                     if (account?.accountId != selection.accountId ||
                         account.generation != selection.accountGeneration
                     ) {
-                        retryJob?.cancel()
-                        recoverableLiveError = false
+                        cancelPendingRetry()
                         playbackFailureMessage = R.string.playback_error_account
                         return@launch
                     }
-                    retryJob?.cancel()
-                    retryJob = null
-                    recoverableLiveError = false
+                    cancelPendingRetry()
                     current.seekToDefaultPosition()
                     current.prepare()
                 }
@@ -834,6 +836,7 @@ private fun PlayerSurface(
                     onClick = ::refreshHealth,
                     modifier = Modifier.testTag("playback-health"),
                 )
+                PlaybackQualityAction(qualityMode) { activeMenu = TrackMenu.Quality }
             }
         }
         if (player == null && playbackFailureMessage == null) {
@@ -875,6 +878,22 @@ private fun PlayerSurface(
                 healthReport = null
             }
         }
+        TrackMenu.Quality -> PlaybackQualityDialog(
+            mode = qualityMode,
+            onSelect = { mode ->
+                val current = player
+                val account = accountStore.load()
+                if (current != null && !exitRequested &&
+                    account?.accountId == selection.accountId &&
+                    account.generation == selection.accountGeneration
+                ) {
+                    current.trackSelectionParameters = mode.applyTo(current.trackSelectionParameters)
+                    qualityMode = mode
+                }
+                activeMenu = null
+            },
+            onDismiss = { activeMenu = null },
+        )
         TrackMenu.Picture -> PlaybackAspectDialog(aspectMode,
             onSelect = { aspectMode = it; activeMenu = null },
             onDismiss = { activeMenu = null })
@@ -1040,6 +1059,7 @@ private fun createPlayer(
     section: CatalogSection,
     initialPositionMillis: Long,
     initialTrackParameters: TrackSelectionParameters?,
+    qualityMode: PlaybackQualityMode,
     autoPlay: Boolean,
     onReady: (ExoPlayer, Long, Boolean) -> Unit,
     onPause: (ExoPlayer) -> Unit,
@@ -1089,6 +1109,7 @@ private fun createPlayer(
                 },
             )
             initialTrackParameters?.let { trackSelectionParameters = it }
+            trackSelectionParameters = qualityMode.applyTo(trackSelectionParameters)
             setMediaItem(MediaItem.fromUri(reference.uri.toASCIIString()))
             playWhenReady = false
             prepare()
@@ -1146,6 +1167,7 @@ private enum class TrackMenu {
     Subtitles,
     Picture,
     Health,
+    Quality,
 }
 
 @Composable
