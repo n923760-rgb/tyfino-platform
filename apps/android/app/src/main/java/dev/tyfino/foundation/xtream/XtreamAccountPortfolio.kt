@@ -17,6 +17,7 @@ internal sealed interface XtreamPortfolioUpsert {
  * A bounded, immutable account portfolio. List order is recency order; the active account is first.
  * Credentials remain inside the encrypted portfolio and must not be copied into presentation state.
  */
+@ConsistentCopyVisibility
 internal data class XtreamAccountPortfolio private constructor(
     val accounts: List<SavedXtreamAccount>,
     val activeAccountId: String?,

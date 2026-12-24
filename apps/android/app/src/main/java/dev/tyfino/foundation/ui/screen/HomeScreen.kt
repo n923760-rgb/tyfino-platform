@@ -477,8 +477,8 @@ private fun HomeHero(featured: HomeFeatured, onClick: () -> Unit, modifier: Modi
                 modifier = Modifier.matchParentSize(),
             )
             val backdrop = MaterialTheme.colorScheme.background
-            val shades = listOf(backdrop.copy(alpha = 0.98f), backdrop.copy(alpha = 0.72f),
-                backdrop.copy(alpha = 0.5f))
+            val shades = listOf(backdrop.copy(alpha = 0.98f), backdrop.copy(alpha = 0.85f),
+                backdrop.copy(alpha = 0.70f))
             Box(Modifier.matchParentSize().background(
                 if (spacious) Brush.horizontalGradient(if (rtl) shades.reversed() else shades)
                 else Brush.verticalGradient(shades.reversed()),
@@ -500,7 +500,7 @@ private fun HomeHero(featured: HomeFeatured, onClick: () -> Unit, modifier: Modi
                     }
                 }
                 Text(featured.title, style = if (spacious) MaterialTheme.typography.headlineMedium
-                    else MaterialTheme.typography.headlineSmall, color = Color.White,
+                    else MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.fillMaxWidth().testTag("home-featured-title"))
                 if (metadata.rating != null || metadata.releaseYear != null) FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),

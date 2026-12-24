@@ -59,7 +59,7 @@ internal class NewContentNotifier(context: Context) {
         val intent = PendingIntent.getActivity(app, id, Intent(app, MainActivity::class.java),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(app, CHANNEL)
-            else Notification.Builder(app)
+            else legacyNotificationBuilder()
         manager.notify(id, builder
             .setSmallIcon(R.drawable.ic_app_tyfino)
             .setContentTitle(app.getString(title))
@@ -69,6 +69,9 @@ internal class NewContentNotifier(context: Context) {
             .setVisibility(Notification.VISIBILITY_SECRET)
             .build())
     }
+
+    @Suppress("DEPRECATION")
+    private fun legacyNotificationBuilder(): Notification.Builder = Notification.Builder(app)
 
     private companion object {
         const val CHANNEL = "new_content"

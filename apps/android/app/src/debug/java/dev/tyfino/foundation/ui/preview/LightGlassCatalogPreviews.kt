@@ -1,6 +1,7 @@
 package dev.tyfino.foundation.ui.preview
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -54,7 +55,8 @@ internal fun HomeArabicPreview() {
 @Composable
 internal fun MoviesArabicPreview() {
     CatalogPreviewFrame {
-        CatalogBrowsePane(
+        Box(Modifier.fillMaxSize().padding(16.dp)) {
+            CatalogBrowsePane(
             categories = CatalogState.Content(
                 records = listOf(CatalogCategory("mc1", "أفلام مميزة", 0)),
                 lastSuccessfulRefreshMillis = 0L,
@@ -79,7 +81,8 @@ internal fun MoviesArabicPreview() {
             favoriteIds = setOf("m2"),
             onToggleFavorite = {},
             sortOrder = CatalogSort.Newest,
-        )
+            )
+        }
     }
 }
 
@@ -87,7 +90,8 @@ internal fun MoviesArabicPreview() {
 @Composable
 internal fun SeriesArabicPreview() {
     CatalogPreviewFrame {
-        CatalogBrowsePane(
+        Box(Modifier.fillMaxSize().padding(16.dp)) {
+            CatalogBrowsePane(
             categories = CatalogState.Content(
                 records = listOf(CatalogCategory("sc1", "مسلسلات مميزة", 0)),
                 lastSuccessfulRefreshMillis = 0L,
@@ -112,7 +116,8 @@ internal fun SeriesArabicPreview() {
             favoriteIds = setOf("s3"),
             onToggleFavorite = {},
             sortOrder = CatalogSort.Newest,
-        )
+            )
+        }
     }
 }
 
@@ -120,7 +125,8 @@ internal fun SeriesArabicPreview() {
 @Composable
 internal fun LiveArabicPreview() {
     CatalogPreviewFrame {
-        CatalogBrowsePane(
+        Box(Modifier.fillMaxSize().padding(16.dp)) {
+            CatalogBrowsePane(
             categories = CatalogState.Content(
                 records = listOf(CatalogCategory("lc1", "قنوات مباشرة", 0)),
                 lastSuccessfulRefreshMillis = 0L,
@@ -145,7 +151,8 @@ internal fun LiveArabicPreview() {
             favoriteIds = setOf("l2"),
             onToggleFavorite = {},
             sortOrder = CatalogSort.Newest,
-        )
+            )
+        }
     }
 }
 

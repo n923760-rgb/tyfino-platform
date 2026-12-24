@@ -173,11 +173,11 @@ internal fun MovieDetailsContent(
         ) item("story") {
             ProductPanel(modifier = Modifier.widthIn(max = 1040.dp).fillMaxWidth()) {
                 ProductSectionHeading(stringResource(R.string.product_movie_story))
-                details?.plot?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-                details?.cast?.takeIf(String::isNotBlank)?.let {
+                details.plot?.takeIf(String::isNotBlank)?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                details.cast?.takeIf(String::isNotBlank)?.let {
                     Text(stringResource(R.string.movie_cast, it), style = MaterialTheme.typography.bodyMedium)
                 }
-                details?.director?.takeIf(String::isNotBlank)?.let {
+                details.director?.takeIf(String::isNotBlank)?.let {
                     Text(stringResource(R.string.movie_director, it), style = MaterialTheme.typography.bodyMedium)
                 }
             }
