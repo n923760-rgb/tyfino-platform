@@ -122,7 +122,6 @@ internal fun AppNavigationRail(
                         tint = Color.Unspecified, modifier = Modifier.size(40.dp))
                     ProductHeader(
                         title = stringResource(R.string.app_name),
-                        eyebrow = "",
                         subtitle = stringResource(R.string.product_navigation_caption),
                         modifier = Modifier.weight(1f),
                     )

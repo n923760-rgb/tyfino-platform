@@ -126,8 +126,7 @@ internal fun PlaybackAspectContent(mode: PlaybackAspectMode, firstFocus: FocusRe
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.verticalScroll(rememberScrollState()).testTag("playback-aspect-scroll")
             .padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ProductHeader(stringResource(R.string.playback_picture_size),
-                eyebrow = stringResource(R.string.product_player_options))
+            ProductHeader(stringResource(R.string.playback_picture_size))
             for (option in PlaybackAspectMode.entries) {
                 FocusVisibleButton(stringResource(option.label), { onSelect(option) },
                     Modifier.fillMaxWidth().testTag("aspect-mode-$option")

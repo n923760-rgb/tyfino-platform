@@ -286,14 +286,6 @@ internal fun CatalogScreen(
             )
         }
 
-        CatalogFilterTabs(
-            favoritesOnly = favoritesOnly,
-            historyOnly = historyOnly,
-            onAll = { favoritesOnly = false; historyOnly = false },
-            onFavorites = { favoritesOnly = true; historyOnly = false },
-            onHistory = { historyOnly = true; favoritesOnly = false },
-            favoriteCount = (favoritesState as? FavoritesListResult.Ready)?.items?.size,
-        )
         CatalogSearchField(
             value = searchText,
             onValueChange = { next ->
@@ -304,8 +296,25 @@ internal fun CatalogScreen(
             },
             modifier = Modifier.fillMaxWidth(),
         )
-        if (section != CatalogSection.Live && !favoritesOnly && !historyOnly) {
-            CatalogSortTabs(sortOrder, onSelect = { sortOrder = it })
+        val showSort = section != CatalogSection.Live && !favoritesOnly && !historyOnly
+        Row(
+            modifier = Modifier.fillMaxWidth().focusGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            CatalogFilterTabs(
+                favoritesOnly = favoritesOnly,
+                historyOnly = historyOnly,
+                onAll = { favoritesOnly = false; historyOnly = false },
+                onFavorites = { favoritesOnly = true; historyOnly = false },
+                onHistory = { historyOnly = true; favoritesOnly = false },
+                favoriteCount = (favoritesState as? FavoritesListResult.Ready)?.items?.size,
+                modifier = Modifier.weight(if (showSort) 1.15f else 1f),
+            )
+            if (showSort) {
+                CatalogSortTabs(sortOrder, onSelect = { sortOrder = it },
+                    modifier = Modifier.weight(0.85f))
+            }
         }
         if (favoritesState == FavoritesListResult.Failure || favoriteActionError) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -532,9 +541,11 @@ private fun CatalogSection.guidanceIcon(): Int = when (this) {
 }
 
 @Composable
-private fun CatalogSortTabs(order: CatalogSort, onSelect: (CatalogSort) -> Unit) {
+private fun CatalogSortTabs(order: CatalogSort, onSelect: (CatalogSort) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     LazyRow(
-        modifier = Modifier.fillMaxWidth().focusGroup().testTag("catalog-sort"),
+        modifier = modifier.fillMaxWidth().focusGroup().testTag("catalog-sort"),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(CatalogSort.entries, key = { it.name }) { option ->
@@ -559,6 +570,7 @@ internal fun CatalogFilterTabs(
     onAll: () -> Unit,
     onFavorites: () -> Unit,
     onHistory: () -> Unit,
+    modifier: Modifier = Modifier,
     favoriteCount: Int? = null,
 ) {
     val locale = LocalResources.current.configuration.locales[0]
@@ -566,7 +578,7 @@ internal fun CatalogFilterTabs(
         NumberFormat.getIntegerInstance(locale).format(it)
     }
     LazyRow(
-        modifier = Modifier.fillMaxWidth().focusGroup().testTag("catalog-filters"),
+        modifier = modifier.fillMaxWidth().focusGroup().testTag("catalog-filters"),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {

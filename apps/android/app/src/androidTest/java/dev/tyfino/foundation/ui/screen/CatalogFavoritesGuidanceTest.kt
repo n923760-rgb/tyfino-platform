@@ -66,7 +66,7 @@ class CatalogFavoritesGuidanceTest {
         val resources = context.resources
         val locale = resources.configuration.locales[0]
         compose.setContent { TyfinoTheme {
-            CatalogFilterTabs(true, false, { otherActions++ }, { favorites++ }, { otherActions++ }, count)
+            CatalogFilterTabs(true, false, { otherActions++ }, { favorites++ }, { otherActions++ }, favoriteCount = count)
         } }
         compose.onNodeWithTag("catalog-favorites-filter").assertIsSelected()
             .assertTextEquals(resources.getString(R.string.catalog_favorites_only))

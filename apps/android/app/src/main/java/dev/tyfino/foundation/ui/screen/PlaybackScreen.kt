@@ -993,7 +993,7 @@ internal fun TrackPickerContent(
                 .testTag("track-picker-scroll").padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ProductHeader(title = title, eyebrow = stringResource(R.string.product_player_options))
+            ProductHeader(title = title)
             LazyColumn(
                 modifier = Modifier.heightIn(max = 360.dp),
                 state = listState,
@@ -1221,7 +1221,6 @@ private fun PlaybackFailure(
     ) {
         ProductHeader(
             title = stringResource(R.string.product_player_recovery),
-            eyebrow = "",
         )
         Text(
             text = stringResource(message),

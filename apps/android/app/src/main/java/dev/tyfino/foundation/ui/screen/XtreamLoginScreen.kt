@@ -87,7 +87,6 @@ internal fun XtreamLoginScreen(
                 ProductHeader(
                     title = stringResource(R.string.xtream_title),
                     subtitle = stringResource(R.string.xtream_description),
-                    eyebrow = stringResource(R.string.product_login_eyebrow),
                 )
                 ProductPanel(Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.product_login_help),
