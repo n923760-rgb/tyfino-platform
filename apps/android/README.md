@@ -109,7 +109,7 @@ The ordinary Release variant runs R8 code optimization and resource shrinking in
 
 ## Interface and adaptive menus
 
-The dark cyan/violet palette defines tonal containers and surface levels across cards, menus, fields and dialogs. Headings use stronger weights and shared Material corner sizes; no external font or UI dependency is added.
+The light glass palette defines tonal containers and surface levels across cards, menus, fields and dialogs: airy mint-white surfaces, deep ink text, turquoise primary actions and restrained sky/indigo accents. Product panels use translucent surfaces, soft borders and elevation with shared Material corner sizes; no external font or UI dependency is added. The design contract is [DESIGN.md](../../DESIGN.md).
 
 Primary navigation follows full window width: a bottom menu below 600dp, a compact 96dp side menu from 600 to 839dp, and a labeled 232dp sidebar from 840dp. Both side menus scroll in short panes. The sidebar groups browsing and preferences, preserves the five existing destinations and uses start-relative layout for Arabic RTL. A cyan tonal surface marks selection; a separate light outline marks keyboard/D-pad focus. Home account/settings actions use a quieter surface treatment, and the vertical catalog category picker has its own heading and matching surface.
 
@@ -225,6 +225,10 @@ Home presents its existing owned showcase, Continue Watching, latest Series, sec
 The conceptual board illustrates the design direction; exact screenshots and physical acceptance remain separate from source/managed-device proof. Source scope, targeted regressions and qualification boundaries: [cinematic design report](../../ENGINEERING/REPORTS/ANDROID_CINEMATIC_DESIGN_2026-10-04.md).
 
 The2026-10-09 approved concept refines that existing native design: midnight navy/turquoise surfaces, calmer shared panels, pill-shaped actions with retained high-contrast focus outlines, turquoise selected bottom-menu labels, a compact TYFINO Home heading, full wrapping showcase titles and full-width bounded primary detail actions. Existing adaptive details, Settings sections, subscription metadata and TV sidebar are retained rather than replaced with invented visual-board functionality. Hero artwork remains existing cached provider artwork; no generated movie posters, background fetch, invented catalog data or autoplay is included. [Implementation report](../../ENGINEERING/REPORTS/APPROVED_CINEMATIC_DESIGN_2026-10-09.md).
+
+## Light glass presentation (2026-12-24)
+
+The current owner-approved visual direction moves both the Android client and Admin dashboard to a light glass identity while retaining the TYFINO branding, information architecture, adaptive navigation, Arabic RTL and TV D-pad focus behavior. Android uses mint-white surfaces, deep ink text, teal primary actions and translucent elevated panels; playback stays a black cinema surface with temporary light system-bar icons. Admin uses frosted white panels, teal gradients, soft mint borders and accessible status pills. All existing callbacks, data owners, destinations, dialogs, accessibility semantics and test identifiers are retained. See [the design contract](../../DESIGN.md) and [the implementation report](../../ENGINEERING/REPORTS/LIGHT_GLASS_DESIGN_2026-12-24.md).
 
 ## Catalog viewport and query controls (2026-10-04)
 

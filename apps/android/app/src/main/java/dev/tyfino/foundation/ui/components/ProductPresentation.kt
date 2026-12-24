@@ -68,13 +68,17 @@ internal fun ProductHeader(
 
 @Composable
 internal fun ProductPanel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier = modifier, shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
+    Surface(
+        modifier = modifier,
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.78f)),
+        shadowElevation = 8.dp,
+    ) {
         Column(
-            Modifier.background(Brush.linearGradient(listOf(
-                MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.35f),
-                MaterialTheme.colorScheme.surfaceContainer,
+            Modifier.background(Brush.verticalGradient(listOf(
+                Color.White.copy(alpha = 0.62f),
+                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.52f),
             ))).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
