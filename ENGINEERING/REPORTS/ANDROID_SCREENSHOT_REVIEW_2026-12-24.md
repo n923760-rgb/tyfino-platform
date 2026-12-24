@@ -38,9 +38,24 @@ Fixtures bind the real screens and `TyfinoTheme` with no network, provider crede
 - Xtream login screen: PASS after borderless password toggle; fields, RTL and privacy note clean.
 - Settings screen: layout/RTL/overflow clean; outlined control contrast improved by the outline token change.
 
+## Additional previews (Home / Movies / Series / Live)
+
+Added debug-only synthetic previews in `LightGlassCatalogPreviews.kt` using real `HomeShowcase`, `HomeBrowseSections`, `CatalogBrowsePane` and sample categories/items without provider data or artwork:
+
+- `HomeArabicPreview` — 412x1200, Arabic RTL
+- `MoviesArabicPreview` — 412x915, Arabic RTL
+- `SeriesArabicPreview` — 412x915, Arabic RTL
+- `LiveArabicPreview` — 412x915, Arabic RTL
+
+Fixture review observations (not a full interactive app run; `CatalogScreen` provides full-screen padding/filter state that these pane fixtures omit):
+
+- Home featured title is white when artwork is absent against a pale gradient, giving very low contrast in the fallback state. Needs a dark scrim or dark fallback text.
+- Catalog pane fixtures show tight header/grid spacing at 412dp; review inside the real `CatalogScreen` wrapper before treating as a product defect.
+- Catalog list icon and counter/locale details should be checked inside full RTL screen context; synthetic sample category labels duplicate headings by design.
+
 ## Validation
 
-- `android preview render :app` succeeded for all four previews using layoutlib.
+- `android preview render :app` succeeded for all four primary previews and the four synthetic Home/Catalog previews using layoutlib.
 - Android `:app:testDebugUnitTest`, `:app:assembleDebug`, `:app:lintDebug`, `:app:compileDebugAndroidTestKotlin`: PASS.
 - Exact-head CI and managed-device instrumentation required for merge.
 - Layoutlib render is real Compose rendering, not a device screenshot: real-device font rendering, TalkBack, TV D-pad and physical provider flows remain separate gates (#234).

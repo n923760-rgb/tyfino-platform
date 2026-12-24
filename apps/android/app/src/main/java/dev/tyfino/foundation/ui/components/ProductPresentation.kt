@@ -77,7 +77,7 @@ internal fun ProductPanel(modifier: Modifier = Modifier, content: @Composable Co
     ) {
         Column(
             Modifier.background(Brush.verticalGradient(listOf(
-                Color.White.copy(alpha = 0.72f),
+                MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.72f),
                 MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.58f),
             ))).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

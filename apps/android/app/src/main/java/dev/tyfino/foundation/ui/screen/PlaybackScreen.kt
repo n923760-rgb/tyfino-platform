@@ -390,12 +390,14 @@ private fun PlayerSurface(
     DisposableEffect(activity) {
         val window = activity?.window
         val insets = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        val previousLightStatusBars = insets?.isAppearanceLightStatusBars
+        val previousLightNavigationBars = insets?.isAppearanceLightNavigationBars
         // Playback remains a black cinema surface; temporarily use light system-bar icons.
         insets?.isAppearanceLightStatusBars = false
         insets?.isAppearanceLightNavigationBars = false
         onDispose {
-            insets?.isAppearanceLightStatusBars = true
-            insets?.isAppearanceLightNavigationBars = true
+            previousLightStatusBars?.let { insets.isAppearanceLightStatusBars = it }
+            previousLightNavigationBars?.let { insets.isAppearanceLightNavigationBars = it }
             if (landscapeRequested) originalOrientation?.let { activity?.requestedOrientation = it }
         }
     }

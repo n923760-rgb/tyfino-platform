@@ -28,6 +28,7 @@ internal data class PublishedEpisode(
     val accountGeneration: Long,
 )
 
+@ConsistentCopyVisibility
 internal data class SeriesDestination internal constructor(
     val accountId: String,
     val accountGeneration: Long,
@@ -131,7 +132,6 @@ internal class SeriesDetailsRepository(
             }
             is Preparation.Ready -> Unit
         }
-        prepared as Preparation.Ready
         val cache = prepared.cache
         if (cache != null && !forceRefresh && isFresh(prepared.key, cache)) {
             publishIfOwned(

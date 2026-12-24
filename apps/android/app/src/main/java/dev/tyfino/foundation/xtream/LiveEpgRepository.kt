@@ -19,6 +19,7 @@ internal interface LiveEpgStore {
     fun clearAccount(accountId: String)
 }
 
+@ConsistentCopyVisibility
 internal data class LiveEpgDestination internal constructor(
     val accountId: String,
     val accountGeneration: Long,

@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -24,6 +25,7 @@ internal fun FocusVisibleButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     prominent: Boolean = true,
+    minimal: Boolean = false,
 ) {
     var isFocused by remember { mutableStateOf(false) }
 
@@ -31,20 +33,25 @@ internal fun FocusVisibleButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = 52.dp).onFocusChanged { isFocused = it.isFocused },
-        border = BorderStroke(
-            width = if (isFocused) 3.dp else 1.dp,
-            color = if (isFocused) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                if (prominent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
-            },
-        ),
+        border = when {
+            minimal -> if (isFocused) BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface) else null
+            isFocused -> BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface)
+            prominent -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+            else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        },
         shape = RoundedCornerShape(50),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
-        colors = if (prominent) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-        ),
+        colors = when {
+            minimal -> ButtonDefaults.buttonColors(
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.primary,
+            )
+            prominent -> ButtonDefaults.buttonColors()
+            else -> ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            )
+        },
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge)
     }

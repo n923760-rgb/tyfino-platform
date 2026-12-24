@@ -1,9 +1,11 @@
 package dev.tyfino.foundation.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -11,8 +13,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 
-// TYFINO Light Glass: airy mint-white surfaces, deep ink text and turquoise accents.
-// Kept as a single Material colour scheme so every screen and TV focus target stays consistent.
+// TYFINO Glass: airy mint-white day surfaces and midnight evening surfaces with turquoise accents.
+// Both schemes share one Material role set so every screen and TV focus target stays consistent.
 private val TyfinoColors = lightColorScheme(
     primary = Color(0xFF0B7A70),
     onPrimary = Color(0xFFFFFFFF),
@@ -49,6 +51,48 @@ private val TyfinoColors = lightColorScheme(
     onErrorContainer = Color(0xFF410002),
 )
 
+// TYFINO Midnight Glass: the same semantic roles re-derived for evening viewing and dark system theme.
+private val TyfinoDarkColors = darkColorScheme(
+    primary = Color(0xFF7AD9CB),
+    onPrimary = Color(0xFF003731),
+    primaryContainer = Color(0xFF0B4F49),
+    onPrimaryContainer = Color(0xFFC9F6EF),
+    secondary = Color(0xFFB9C6FF),
+    onSecondary = Color(0xFF0F245E),
+    secondaryContainer = Color(0xFF273D7A),
+    onSecondaryContainer = Color(0xFFDCE4FF),
+    tertiary = Color(0xFF7ED8F2),
+    onTertiary = Color(0xFF003544),
+    tertiaryContainer = Color(0xFF0B4F60),
+    onTertiaryContainer = Color(0xFFC8F4FF),
+    background = Color(0xFF071615),
+    onBackground = Color(0xFFE6F4F1),
+    surface = Color(0xFF0E201E),
+    onSurface = Color(0xFFE6F4F1),
+    surfaceVariant = Color(0xFF1B3632),
+    onSurfaceVariant = Color(0xFFB7CFCC),
+    surfaceContainerLowest = Color(0xFF071615),
+    surfaceContainerLow = Color(0xFF102422),
+    surfaceContainer = Color(0xFF132A27),
+    surfaceContainerHigh = Color(0xFF193430),
+    surfaceContainerHighest = Color(0xFF203F3A),
+    surfaceTint = Color(0xFF7AD9CB),
+    outline = Color(0xFF8FB0AC),
+    outlineVariant = Color(0xFF2D4A46),
+    inverseSurface = Color(0xFFE6F4F1),
+    inverseOnSurface = Color(0xFF102427),
+    inversePrimary = Color(0xFF0B7A70),
+    error = Color(0xFFFFB4AB),
+    onError = Color(0xFF690005),
+    errorContainer = Color(0xFF93000A),
+    onErrorContainer = Color(0xFFFFDAD6),
+)
+
+/** Overlay tokens keep media-over-artwork contrast independent from raw colour literals. */
+internal val HeroBadgeContainer = Color(0xB8000000)
+internal val HeroBadgeContent = Color.White
+internal val HeroBadgeBorder = Color(0x4DFFFFFF)
+
 private val DefaultTypography = Typography()
 private val TyfinoTypography = Typography(
     headlineLarge = DefaultTypography.headlineLarge.copy(fontWeight = FontWeight.SemiBold),
@@ -76,9 +120,12 @@ private val TyfinoShapes = Shapes(
 )
 
 @Composable
-internal fun TyfinoTheme(content: @Composable () -> Unit) {
+internal fun TyfinoTheme(
+    darkTheme: Boolean = isSystemInDarkTheme(),
+    content: @Composable () -> Unit,
+) {
     MaterialTheme(
-        colorScheme = TyfinoColors,
+        colorScheme = if (darkTheme) TyfinoDarkColors else TyfinoColors,
         typography = TyfinoTypography,
         shapes = TyfinoShapes,
         content = content,

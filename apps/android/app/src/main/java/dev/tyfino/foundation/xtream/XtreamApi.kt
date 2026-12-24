@@ -214,6 +214,7 @@ internal object XtreamResponseClassifier {
             return XtreamAuthResult.Failure(XtreamFailure.MalformedResponse)
         }
         val auth = when (val value = userInfo.opt("auth")) {
+            null -> null
             is Number -> value.toInt()
             is String -> value.toIntOrNull()
             else -> null

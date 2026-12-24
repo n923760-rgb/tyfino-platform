@@ -61,7 +61,7 @@ internal object LicensePurchase {
 internal fun LicensePurchaseAction(onOpenPurchase: () -> Boolean) {
     var contactVisible by remember { mutableStateOf(false) }
     FocusVisibleButton(stringResource(R.string.license_purchase), { contactVisible = true },
-        Modifier.fillMaxWidth().testTag("purchase-license"), prominent = false)
+        Modifier.fillMaxWidth().testTag("purchase-license"), prominent = false, minimal = true)
     if (contactVisible) Dialog(onDismissRequest = { contactVisible = false }) {
         var unavailable by remember { mutableStateOf(false) }
         val initialFocus = rememberInitialFocusRequester()

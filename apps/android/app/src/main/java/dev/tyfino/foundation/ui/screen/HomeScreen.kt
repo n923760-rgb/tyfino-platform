@@ -36,6 +36,9 @@ import androidx.compose.foundation.layout.size
 import dev.tyfino.foundation.ui.components.ProductHeader
 import dev.tyfino.foundation.ui.components.ProductPanel
 import dev.tyfino.foundation.ui.components.ProductSectionHeading
+import dev.tyfino.foundation.ui.theme.HeroBadgeBorder
+import dev.tyfino.foundation.ui.theme.HeroBadgeContainer
+import dev.tyfino.foundation.ui.theme.HeroBadgeContent
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
@@ -477,8 +480,8 @@ private fun HomeHero(featured: HomeFeatured, onClick: () -> Unit, modifier: Modi
                 modifier = Modifier.matchParentSize(),
             )
             val backdrop = MaterialTheme.colorScheme.background
-            val shades = listOf(backdrop.copy(alpha = 0.98f), backdrop.copy(alpha = 0.72f),
-                backdrop.copy(alpha = 0.5f))
+            val shades = listOf(backdrop.copy(alpha = 0.98f), backdrop.copy(alpha = 0.85f),
+                backdrop.copy(alpha = 0.70f))
             Box(Modifier.matchParentSize().background(
                 if (spacious) Brush.horizontalGradient(if (rtl) shades.reversed() else shades)
                 else Brush.verticalGradient(shades.reversed()),
@@ -487,8 +490,8 @@ private fun HomeHero(featured: HomeFeatured, onClick: () -> Unit, modifier: Modi
                 modifier = Modifier.align(Alignment.BottomStart).widthIn(max = 560.dp).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Surface(color = Color.Black.copy(alpha = 0.45f), contentColor = Color.White,
-                    shape = RoundedCornerShape(50), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f))) {
+                Surface(color = HeroBadgeContainer, contentColor = HeroBadgeContent,
+                    shape = RoundedCornerShape(50), border = BorderStroke(1.dp, HeroBadgeBorder)) {
                     Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -500,7 +503,7 @@ private fun HomeHero(featured: HomeFeatured, onClick: () -> Unit, modifier: Modi
                     }
                 }
                 Text(featured.title, style = if (spacious) MaterialTheme.typography.headlineMedium
-                    else MaterialTheme.typography.headlineSmall, color = Color.White,
+                    else MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.fillMaxWidth().testTag("home-featured-title"))
                 if (metadata.rating != null || metadata.releaseYear != null) FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -525,8 +528,8 @@ private fun HomeHero(featured: HomeFeatured, onClick: () -> Unit, modifier: Modi
 
 @Composable
 private fun HomeMetadataBadge(label: String, tag: String) {
-    Surface(color = Color.Black.copy(alpha = 0.55f), contentColor = Color.White,
-        shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f))) {
+    Surface(color = HeroBadgeContainer, contentColor = HeroBadgeContent,
+        shape = RoundedCornerShape(8.dp), border = BorderStroke(1.dp, HeroBadgeBorder)) {
         Text(label, style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp).testTag(tag))
     }
