@@ -10,6 +10,6 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun contentFocusBorder(
     focused: Boolean,
-    restingColor: Color = MaterialTheme.colorScheme.outlineVariant,
+    restingColor: Color = MaterialTheme.colorScheme.outline,
     focusedColor: Color = MaterialTheme.colorScheme.onSurface,
 ): BorderStroke = if (focused) BorderStroke(3.dp, focusedColor) else BorderStroke(1.dp, restingColor)

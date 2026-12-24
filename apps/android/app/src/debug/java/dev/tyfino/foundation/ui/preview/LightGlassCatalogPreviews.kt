@@ -168,9 +168,32 @@ private fun previewItem(id: String, categoryId: String, name: String, rating: St
         containerExtension = null,
     )
 
+@Preview(name = "home-dark-ar", locale = "ar", showBackground = true, widthDp = 412, heightDp = 1200)
 @Composable
-private fun CatalogPreviewFrame(content: @Composable () -> Unit) {
-    TyfinoTheme {
+internal fun HomeDarkArabicPreview() {
+    CatalogPreviewFrame(darkTheme = true) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            ProductHeader(title = "TYFINO", eyebrow = "")
+            HomeShowcase(
+                highlights = listOf(
+                    HomeHighlight(CatalogSection.Movies, previewItem("m1", "c1", "فيلم التجربة", "8.1", "2026")),
+                    HomeHighlight(CatalogSection.Series, previewItem("s1", "c2", "مسلسل التجربة", "8.6", "2025")),
+                ),
+                onOpenMovie = {},
+                onOpenSeries = {},
+                allowAutomaticRotation = false,
+            )
+            HomeBrowseSections(onOpenCatalog = {})
+        }
+    }
+}
+
+@Composable
+private fun CatalogPreviewFrame(darkTheme: Boolean = false, content: @Composable () -> Unit) {
+    TyfinoTheme(darkTheme = darkTheme) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Surface(
                 modifier = Modifier.fillMaxSize(),

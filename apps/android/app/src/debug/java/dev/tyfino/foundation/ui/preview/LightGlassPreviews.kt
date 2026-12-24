@@ -74,9 +74,38 @@ internal fun SettingsArabicPreview() {
     }
 }
 
+@Preview(name = "licensing-choice-dark-ar", locale = "ar", showBackground = true, widthDp = 412, heightDp = 915)
 @Composable
-private fun PreviewFrame(content: @Composable () -> Unit) {
-    TyfinoTheme {
+internal fun LicensingChoiceDarkArabicPreview() {
+    PreviewFrame(darkTheme = true) {
+        LicensingScreen(
+            state = LicensingUiState.Choice,
+            onStartTrial = {},
+            onShowActivation = {},
+            onBack = {},
+            onActivate = {},
+            onRetry = {},
+            onOpenPurchase = { false },
+        )
+    }
+}
+
+@Preview(name = "xtream-login-dark-ar", locale = "ar", showBackground = true, widthDp = 412, heightDp = 915)
+@Composable
+internal fun XtreamLoginDarkArabicPreview() {
+    PreviewFrame(darkTheme = true) {
+        XtreamLoginScreen(
+            state = XtreamUiState.SignedOut(),
+            onSignIn = {},
+            onConfirmCleartext = {},
+            onCancelCleartext = {},
+        )
+    }
+}
+
+@Composable
+private fun PreviewFrame(darkTheme: Boolean = false, content: @Composable () -> Unit) {
+    TyfinoTheme(darkTheme = darkTheme) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Surface(
                 modifier = Modifier.fillMaxSize(),

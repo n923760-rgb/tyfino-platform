@@ -1,6 +1,6 @@
 # TYFINO Design Contract
 
-Status: ACTIVE — owner-approved Light Glass direction (2026-12-24)
+Status: ACTIVE — owner-approved Light Glass / Midnight Glass direction (2026-12-24)
 
 ## Brand personality
 
@@ -12,28 +12,33 @@ TYFINO is a calm, trustworthy, premium IPTV player and licensing control surface
 - **Admin dashboard:** owner/admin/support operators managing activation codes, trial settings and audit history in Arabic RTL, with compact and desktop layouts.
 - **Branding boundary:** keep the approved TYFINO name, logo mark, launcher identity and product terminology. This contract changes presentation only; it does not change package identity, licensing endpoint, signing or navigation destinations.
 
-## Color tokens
+## Colors
 
-### Android (`ui/theme/Theme.kt`)
+### Android (`apps/android/app/src/main/java/dev/tyfino/foundation/ui/theme/Theme.kt`)
 
-| Token | Value | Use |
-| --- | --- | --- |
-| primary | `#0B7A70` | primary actions, selected states, focus accents |
-| onPrimary | `#FFFFFF` | text/icons on primary |
-| primaryContainer | `#D3F4EE` | selected tonal surfaces |
-| onPrimaryContainer | `#053F3A` | text on selected tonal surfaces |
-| secondary | `#3E5FD8` | restrained indigo accent |
-| background | `#F4FAF9` | app canvas |
-| onBackground / onSurface | `#102427` | primary ink text |
-| surface | `#FFFFFF` | cards, sheets, dialogs |
-| surfaceContainerLow | `#F8FDFC` | nested light surfaces |
-| surfaceContainerHigh | `#EEF8F6` | tinted supporting surfaces |
-| onSurfaceVariant | `#4C6665` | secondary text |
-| outline | `#5E7F7B` | resting control outlines and fields (≥4.1:1 on light surfaces) |
-| outlineVariant | `#D3E5E1` | decorative hairlines and card edges |
-| error | `#BA1A1A` | error text/actions |
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| primary | `#0B7A70` | `#7AD9CB` | primary actions, selected states, focus accents |
+| onPrimary | `#FFFFFF` | `#003731` | text/icons on primary |
+| primaryContainer | `#D3F4EE` | `#0B4F49` | selected tonal surfaces |
+| onPrimaryContainer | `#053F3A` | `#C9F6EF` | text on selected tonal surfaces |
+| secondary | `#3E5FD8` | `#B9C6FF` | restrained indigo accent |
+| background | `#F4FAF9` | `#071615` | app canvas |
+| onBackground / onSurface | `#102427` | `#E6F4F1` | primary ink text |
+| surface | `#FFFFFF` | `#0E201E` | cards, sheets, dialogs |
+| surfaceContainerLow | `#F8FDFC` | `#102422` | nested surfaces |
+| surfaceContainerHigh | `#EEF8F6` | `#193430` | tinted supporting surfaces |
+| onSurfaceVariant | `#4C6665` | `#B7CFCC` | secondary text |
+| outline | `#5E7F7B` | `#8FB0AC` | resting control outlines, fields, interactive card borders (≥3:1) |
+| outlineVariant | `#D3E5E1` | `#2D4A46` | decorative hairlines and card edges |
+| error | `#BA1A1A` | `#FFB4AB` | error text/actions |
 
-Product panels use a translucent white surface (`alpha 0.90`) with 4dp elevation, a soft border and vertical white-to-mint sheen. Playback surfaces remain black; the system bars temporarily switch to light icons during playback. Secondary outlined buttons and text-field borders use the stronger `outline` token; decorative dividers keep `outlineVariant`.
+`TyfinoTheme` follows `isSystemInDarkTheme()` and keeps one semantic role set. System bars use `SystemBarStyle.auto`; playback temporarily sets light icons and restores the previous values on dispose.
+
+Overlay tokens in `Theme.kt` (`HeroBadgeContainer` `#B8000000`, `HeroBadgeContent` white, `HeroBadgeBorder` `#4DFFFFFF`) keep media-over-artwork badges above 4.5:1 in both schemes.
+
+Product panels use a translucent `surface` (`alpha 0.90`) with 4dp elevation, a soft border and a `surfaceContainerLowest → surfaceContainerLow` sheen. Playback surfaces remain black; secondary outlined buttons and text-field borders use `outline`.
+
 
 ### Admin (`apps/admin/src/styles.css`)
 
@@ -42,6 +47,17 @@ Product panels use a translucent white surface (`alpha 0.90`) with 4dp elevation
 - Glass surfaces: translucent white with `backdrop-filter: blur(18–22px)`, luminous 1px edge and soft teal shadow.
 - Primary action gradient: `#0B7A70 → #0E7490`; white text contrast ≥ 4.5:1.
 - Status pills: green `#07614A/#D8F7EE`, blue `#1546A0/#E1EFFF`, amber `#7A4B06/#FFF1D2`, red `#9B1C1C/#FFE4E4`, violet `#3E2CA8/#EBE7FF`.
+
+## Components
+
+- **ProductHeader:** brand mark + title + optional subtitle; avoid standalone eyebrow/kicker decoration in new work.
+- **ProductPanel:** translucent glass container with 24dp corners, 20dp padding, soft 4dp elevation and theme-driven sheen.
+- **ProductSectionHeading:** title with teal leading marker; use consistently for section labels.
+- **FocusVisibleButton:** filled primary, outlined secondary, and transparent `minimal` tertiary variants; 52dp minimum height, 3dp focus border.
+- **FocusIconButton:** 48dp circular control; `bordered = false` for trailing in-field icons.
+- **ProductTextField:** `productTextFieldColors()` with explicit `outline` border, `primary` focus, readable labels/placeholders.
+- **CatalogTile / HomeBrowseCard:** interactive cards use `contentFocusBorder` resting with `outline` and focused `onSurface` 3dp border.
+- **Admin surfaces:** `.panel`, `.stat-card`, `.table-wrap`, `.modal`, `.timeline` share translucent glass tokens from `styles.css`.
 
 ## Typography
 
