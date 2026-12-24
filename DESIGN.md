@@ -50,7 +50,8 @@ Product panels use a translucent `surface` (`alpha 0.90`) with 4dp elevation, a 
 
 ## Components
 
-- **ProductHeader:** brand mark + title + optional subtitle; avoid standalone eyebrow/kicker decoration in new work.
+- **ProductHeader:** title + optional subtitle, with heading semantics; standalone eyebrow/kicker rows are removed.
+- **Catalog controls:** search followed by one compact filter+sort rail; secondary actions stay scrollable instead of adding stacked rows.
 - **ProductPanel:** translucent glass container with 24dp corners, 20dp padding, soft 4dp elevation and theme-driven sheen.
 - **ProductSectionHeading:** title with teal leading marker; use consistently for section labels.
 - **FocusVisibleButton:** filled primary, outlined secondary, and transparent `minimal` tertiary variants; 52dp minimum height, 3dp focus border.

@@ -228,7 +228,6 @@ internal fun HomeScreen(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ProductHeader(
                             title = stringResource(R.string.app_name),
-                            eyebrow = "",
                             modifier = Modifier.weight(1f),
                         )
                         if (newContentNotifier != null) FocusIconButton(

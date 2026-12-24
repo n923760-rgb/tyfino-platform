@@ -45,18 +45,8 @@ internal fun ProductHeader(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    eyebrow: String = stringResource(R.string.app_name),
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (eyebrow.isNotBlank()) Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_app_tyfino), contentDescription = null,
-                tint = Color.Unspecified, modifier = Modifier.size(22.dp))
-            Text(eyebrow, style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary)
-        }
         Text(title, style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() })
         subtitle?.takeIf(String::isNotBlank)?.let {

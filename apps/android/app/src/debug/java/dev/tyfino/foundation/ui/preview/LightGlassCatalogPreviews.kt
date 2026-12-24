@@ -36,7 +36,7 @@ internal fun HomeArabicPreview() {
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            ProductHeader(title = "TYFINO", eyebrow = "")
+            ProductHeader(title = "TYFINO")
             HomeShowcase(
                 highlights = listOf(
                     HomeHighlight(CatalogSection.Movies, previewItem("m1", "c1", "فيلم التجربة", "8.1", "2026")),
@@ -176,7 +176,7 @@ internal fun HomeDarkArabicPreview() {
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            ProductHeader(title = "TYFINO", eyebrow = "")
+            ProductHeader(title = "TYFINO")
             HomeShowcase(
                 highlights = listOf(
                     HomeHighlight(CatalogSection.Movies, previewItem("m1", "c1", "فيلم التجربة", "8.1", "2026")),

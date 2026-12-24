@@ -42,8 +42,7 @@ internal fun PlaybackHealthDialog(
                 Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                ProductHeader(stringResource(R.string.playback_health_title),
-                    eyebrow = stringResource(R.string.playback_health_eyebrow))
+                ProductHeader(stringResource(R.string.playback_health_title))
                 Text(stringResource(R.string.playback_health_note), style = MaterialTheme.typography.bodyMedium)
                 FocusVisibleButton(
                     stringResource(R.string.playback_health_refresh), onRefresh,

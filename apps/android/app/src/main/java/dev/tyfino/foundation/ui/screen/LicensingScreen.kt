@@ -69,8 +69,7 @@ internal fun LicensingScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp)) {
             ProductHeader(
                 title = stringResource(R.string.licensing_title),
-                subtitle = stringResource(R.string.licensing_description),
-                eyebrow = stringResource(R.string.product_license_eyebrow))
+                subtitle = stringResource(R.string.licensing_description))
             when (state) {
                 LicensingUiState.Checking -> ProductPanel(Modifier.fillMaxWidth()) {
                     ProgressContent(R.string.licensing_checking)
@@ -107,7 +106,7 @@ internal fun LicensingScreen(
 private fun ChoiceContent(onStartTrial: () -> Unit, onShowActivation: () -> Unit) {
     val initialFocus = rememberInitialFocusRequester()
     ProductPanel(Modifier.fillMaxWidth()) {
-        ProductHeader(title = stringResource(R.string.product_activation_title), eyebrow = "",
+        ProductHeader(title = stringResource(R.string.product_activation_title),
             subtitle = stringResource(R.string.product_activation_description))
         FocusVisibleButton(stringResource(R.string.activate_now), onShowActivation,
             Modifier.fillMaxWidth().focusRequester(initialFocus).testTag("activate-now"))
