@@ -22,7 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -39,7 +37,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.LayoutDirection.Ltr
 import androidx.compose.ui.unit.dp
 import dev.tyfino.foundation.R
 import dev.tyfino.foundation.licensing.LicensingUiState
@@ -137,27 +134,25 @@ private fun ActivationContent(onBack: () -> Unit, onActivate: (String) -> Unit) 
     }
     Text(stringResource(R.string.activation_code), style = MaterialTheme.typography.titleLarge)
     Text(stringResource(R.string.product_activation_help), color = MaterialTheme.colorScheme.onSurfaceVariant)
-    CompositionLocalProvider(LocalLayoutDirection provides Ltr) {
-        OutlinedTextField(
-            shape = MaterialTheme.shapes.medium,
-            colors = productTextFieldColors(),
-            value = code,
-            onValueChange = { value -> code = value.take(64); invalid = false },
-            modifier = Modifier.fillMaxWidth().testTag("activation-code"),
-            label = { Text(stringResource(R.string.activation_code)) },
-            placeholder = { Text(stringResource(R.string.activation_code_hint)) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { submit() }),
-            isError = invalid,
-            supportingText = if (invalid) {
-                {
-                    Text(stringResource(R.string.licensing_error_invalid_code),
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
-                            .testTag("activation-code-error"))
-                }
-            } else null)
-    }
+    OutlinedTextField(
+        shape = MaterialTheme.shapes.medium,
+        colors = productTextFieldColors(),
+        value = code,
+        onValueChange = { value -> code = value.take(64); invalid = false },
+        modifier = Modifier.fillMaxWidth().testTag("activation-code"),
+        label = { Text(stringResource(R.string.activation_code)) },
+        placeholder = { Text(stringResource(R.string.activation_code_hint)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { submit() }),
+        isError = invalid,
+        supportingText = if (invalid) {
+            {
+                Text(stringResource(R.string.licensing_error_invalid_code),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive }
+                        .testTag("activation-code-error"))
+            }
+        } else null)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         FocusVisibleButton(stringResource(R.string.back), onBack, Modifier.weight(1f), prominent = false)
         FocusVisibleButton(stringResource(R.string.activate), { submit() }, Modifier.weight(1f).testTag("activate"))

@@ -46,6 +46,7 @@ internal fun CatalogSearchField(
                     icon = R.drawable.ic_clear_search,
                     description = stringResource(R.string.catalog_clear_search),
                     onClick = { onValueChange("") },
+                    bordered = false,
                     modifier = Modifier.testTag("catalog-clear-search").onPreviewKeyEvent { event ->
                         // Prevent a vertical key from bubbling into the editable field around this button.
                         if (event.type != KeyEventType.KeyDown) false else when (event.key) {

@@ -180,6 +180,7 @@ internal fun XtreamLoginScreen(
                                         description = stringResource(if (passwordVisible) R.string.product_hide_password else R.string.product_show_password),
                                         onClick = { passwordVisible = !passwordVisible },
                                         modifier = Modifier.testTag("xtream-password-visibility"),
+                                        bordered = false,
                                     )
                                 },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),

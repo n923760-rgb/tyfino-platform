@@ -29,11 +29,11 @@ TYFINO is a calm, trustworthy, premium IPTV player and licensing control surface
 | surfaceContainerLow | `#F8FDFC` | nested light surfaces |
 | surfaceContainerHigh | `#EEF8F6` | tinted supporting surfaces |
 | onSurfaceVariant | `#4C6665` | secondary text |
-| outline | `#7C9B98` | resting outlines |
-| outlineVariant | `#D3E5E1` | hairline dividers and card borders |
+| outline | `#5E7F7B` | resting control outlines and fields (≥4.1:1 on light surfaces) |
+| outlineVariant | `#D3E5E1` | decorative hairlines and card edges |
 | error | `#BA1A1A` | error text/actions |
 
-Product panels use a translucent white surface (`alpha 0.84`) with an 8dp elevation, soft border and vertical white-to-mint sheen. Playback surfaces remain black; the system bars temporarily switch to light icons during playback.
+Product panels use a translucent white surface (`alpha 0.90`) with 4dp elevation, a soft border and vertical white-to-mint sheen. Playback surfaces remain black; the system bars temporarily switch to light icons during playback. Secondary outlined buttons and text-field borders use the stronger `outline` token; decorative dividers keep `outlineVariant`.
 
 ### Admin (`apps/admin/src/styles.css`)
 
