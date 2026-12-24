@@ -29,22 +29,30 @@ internal fun FocusIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     selected: Boolean? = null,
+    bordered: Boolean = true,
 ) {
     val selectionState = selected
     var focused by remember { mutableStateOf(false) }
+    val controlModifier = modifier
+        .size(48.dp)
+        .semantics { selectionState?.let { this.selected = it } }
+        .onFocusChanged { focused = it.isFocused }
+        .then(
+            if (bordered) {
+                Modifier.border(
+                    BorderStroke(
+                        if (focused) 2.dp else 1.dp,
+                        if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    ),
+                    CircleShape,
+                )
+            } else {
+                Modifier
+            },
+        )
     IconButton(
         onClick = onClick,
-        modifier = modifier
-            .size(48.dp)
-            .semantics { selectionState?.let { this.selected = it } }
-            .onFocusChanged { focused = it.isFocused }
-            .border(
-                BorderStroke(
-                    if (focused) 2.dp else 1.dp,
-                    if (focused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                ),
-                CircleShape,
-            ),
+        modifier = controlModifier,
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
             contentColor = if (selected == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,

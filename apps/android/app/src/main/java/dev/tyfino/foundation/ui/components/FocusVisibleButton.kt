@@ -36,7 +36,7 @@ internal fun FocusVisibleButton(
             color = if (isFocused) {
                 MaterialTheme.colorScheme.onSurface
             } else {
-                if (prominent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                if (prominent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
             },
         ),
         shape = RoundedCornerShape(50),

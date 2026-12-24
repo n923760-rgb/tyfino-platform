@@ -71,14 +71,14 @@ internal fun ProductPanel(modifier: Modifier = Modifier, content: @Composable Co
     Surface(
         modifier = modifier,
         shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.90f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.78f)),
-        shadowElevation = 8.dp,
+        shadowElevation = 4.dp,
     ) {
         Column(
             Modifier.background(Brush.verticalGradient(listOf(
-                Color.White.copy(alpha = 0.62f),
-                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.52f),
+                Color.White.copy(alpha = 0.72f),
+                MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.58f),
             ))).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,
@@ -92,6 +92,13 @@ internal fun productTextFieldColors() = OutlinedTextFieldDefaults.colors(
     unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     errorContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    focusedBorderColor = MaterialTheme.colorScheme.primary,
+    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+    focusedLabelColor = MaterialTheme.colorScheme.primary,
+    unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    focusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    unfocusedPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    cursorColor = MaterialTheme.colorScheme.primary,
 )
 
 @Composable
