@@ -58,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -387,7 +388,14 @@ private fun PlayerSurface(
     }
 
     DisposableEffect(activity) {
+        val window = activity?.window
+        val insets = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        // Playback remains a black cinema surface; temporarily use light system-bar icons.
+        insets?.isAppearanceLightStatusBars = false
+        insets?.isAppearanceLightNavigationBars = false
         onDispose {
+            insets?.isAppearanceLightStatusBars = true
+            insets?.isAppearanceLightNavigationBars = true
             if (landscapeRequested) originalOrientation?.let { activity?.requestedOrientation = it }
         }
     }
