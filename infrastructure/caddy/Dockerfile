@@ -1,4 +1,4 @@
-FROM node:22-alpine AS admin-build
+FROM node:26-alpine AS admin-build
 WORKDIR /build
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
